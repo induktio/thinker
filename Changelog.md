@@ -1,6 +1,14 @@
 
 # Thinker mod release changelog
 
+## Version 5.6.1 (2026-12-02)
+* Fix RESEARCH special rule from faction files not adding the labs bonus to bases.
+* Fix Freshwater Sea landmark sometimes not appearing on random maps or the label being placed incorrectly when the landmark is located near map edges. The game can now place multiple copies of Freshwater Sea when the option is higher than one.
+* Fix faction rankings update overwriting internal values while sorting them. This made multiple ranking leader checks used by AI diplomacy always pass causing it to change to a more hostile attitude.
+* Fix long range fire combat where the attacking unit sometimes incorrectly gets the maximum hasty penalty. Nearby enemy artillery can defend against bombardment on an empty tile when it is located in unowned or enemy territory, every unit in the defending stack is at war with the attacker, and the defender is within maximum artillery range of both the attacker and the target tile.
+* Fix AI probe teams repeating infiltrate datalinks action when it is not necessary. Modify them to attempt other actions such as procure research data when infiltration is not about to expire.
+
+
 ## Version 5.6 (2026-11-24)
 * Add options rival_friction_bias and rival_defiance_bias to adjust diplomacy AI behavior. These take effect immediately without starting a new savegame.
 * Add option start_area_limit to set minimum allowed continent size for faction placement.

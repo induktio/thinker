@@ -24,7 +24,7 @@
 #pragma once
 
 #ifdef BUILD_REL
-    #define MOD_VERSION "Thinker Mod v5.6"
+    #define MOD_VERSION "Thinker Mod v5.6.1"
 #else
     #define MOD_VERSION "Thinker Mod develop build"
 #endif
