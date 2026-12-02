@@ -244,7 +244,7 @@ void __cdecl rankings(int flag) {
                 }
             }
         }
-        FactionRankingsUnk[fc_id] = score;
+        FactionMight[fc_id] = score;
         if (*CurrentTurn < 1000) {
             FactionTurnMight[*CurrentTurn][fc_id] = (int16_t)score;
         }
@@ -252,39 +252,43 @@ void __cdecl rankings(int flag) {
     if (!flag) {
         return;
     }
-    for (int rnk = 7; rnk > 0; --rnk) {
+    // Fix: the original overwrote FactionMight with -1 while sorting them. This made multiple ranking
+    // leader checks used by AI diplomacy always pass causing it to change to a more hostile attitude.
+    int sort_score[MaxPlayerNum];
+    memcpy(sort_score, FactionMight, sizeof(sort_score));
+    for (int rnk = MaxFacRank; rnk > 0; --rnk) {
         int best_score = -1;
         int best_id = 0;
         for (int i = 1; i < MaxPlayerNum; i++) {
-            if (FactionRankingsUnk[i] > best_score) {
-                best_score = FactionRankingsUnk[i];
+            if (sort_score[i] > best_score) {
+                best_score = sort_score[i];
                 best_id = i;
             }
         }
-        FactionRankingsUnk[best_id] = -1;
+        sort_score[best_id] = -1;
         Factions[best_id].ranking = rnk;
     }
-    memset(FactionRankings, 0, 32u);
+    memset(RankingFaction, 0, 32u);
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (is_alive(i)) {
-            FactionRankings[Factions[i].ranking] = i;
+            RankingFaction[Factions[i].ranking] = i;
         }
     }
-    *RankingFactionIDUnk1 = 0;
-    *RankingFactionIDUnk2 = 0;
-    for (int rnk = 7; rnk >= 0; --rnk) {
-        if (is_human(FactionRankings[rnk])) {
-            *RankingFactionIDUnk1 = FactionRankings[rnk];
+    *RankingFirstPlayer = 0;
+    *RankingLastPlayer = 0;
+    for (int rnk = MaxFacRank; rnk >= 0; --rnk) {
+        if (is_human(RankingFaction[rnk])) {
+            *RankingFirstPlayer = RankingFaction[rnk];
             break;
         }
     }
     for (int rnk = 0; rnk < MaxPlayerNum; ++rnk) {
-        if (is_human(FactionRankings[rnk])) {
-            *RankingFactionIDUnk2 = FactionRankings[rnk];
+        if (is_human(RankingFaction[rnk])) {
+            *RankingLastPlayer = RankingFaction[rnk];
             break;
         }
     }
-    int leader_faction = great_satan(FactionRankings[7], 0) ? FactionRankings[7] : 0;
+    int leader_faction = great_satan(RankingFaction[MaxFacRank], 0) ? RankingFaction[MaxFacRank] : 0;
     if (climactic_battle()) {
         for (int i = 1; i < MaxPlayerNum; i++) {
             if (is_human(i) && (Factions[i].diff_level >= 4 || (*GameRules & RULES_INTENSE_RIVALRY))) {

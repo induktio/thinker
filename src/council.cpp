@@ -157,19 +157,19 @@ int __cdecl wants_prop(int faction_id_1, int proposal_id, int faction_id_2) {
                             score--;
                         } else if (is_human(faction_id_2)) {
                             if (*MultiplayerActive
-                            && faction_id_2 == *RankingFactionIDUnk1
+                            && faction_id_2 == *RankingFirstPlayer
                             && tgt.ranking >= 5) {
                                 score--;
-                            } else if (faction_id_2 != *RankingFactionIDUnk1
+                            } else if (faction_id_2 != *RankingFirstPlayer
                             || tgt.diff_level < DIFF_TALENT) {
                                 score++;
                             }
                         } else {
-                            // Fix: the original used rank instead of FactionRankings[rank] as faction_id
+                            // Fix: the original used rank instead of RankingFaction[rank] as faction_id
                             // when checking diplo_status so the wrong faction could be favored.
                             int favored_id = -1;
                             for (int rank = MaxFacRank; rank >= 0; --rank) {
-                                int ranked_id = FactionRankings[rank];
+                                int ranked_id = RankingFaction[rank];
                                 if (!is_human(ranked_id)
                                 && !(plr.diplo_status[ranked_id] & (DIPLO_VENDETTA|DIPLO_WANT_REVENGE|DIPLO_UNK_40))) {
                                     favored_id = ranked_id;

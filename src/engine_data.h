@@ -23,9 +23,9 @@ struct GamePrefs {
     int32_t CurrentVehID;
     int32_t GameTimeControl[2];
     uint8_t FactionStatus[4];
-    int32_t FactionRankings[8];
-    int32_t RankingFactionIDUnk1;
-    int32_t RankingFactionIDUnk2;
+    int32_t RankingFaction[8];
+    int32_t RankingFirstPlayer;
+    int32_t RankingLastPlayer;
     int32_t SecretProjects[64];
     int32_t GovernorFaction;
     int32_t ProposalPassCount[11];

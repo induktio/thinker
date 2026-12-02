@@ -441,7 +441,7 @@ If the line mentions a config variable name in parentheses, the patch can be opt
 7. Fix visual bug where population icons in base window would randomly switch their type when clicking on them.
 8. Fix engine rendering issue where ocean fungus tiles displayed inconsistent graphics compared to the adjacent land fungus tiles.
 9. Fix game showing redundant "rainfall patterns have been altered" messages when these events are caused by other factions. This also removes excessive friction and treaty penalties when another faction alters rainfall patterns during terraforming.
-10. Fix bug that occurs after an artillery attack on unoccupied tile and then selecting another unit to view combat odds and cancel the attack. After this internal state will not get cleared and bombarding next unoccupied tile always destroys the bombarding unit.
+10. Fix long range fire combat where the attacking unit sometimes incorrectly gets the maximum hasty penalty. Nearby enemy artillery can defend against bombardment on an empty tile when it is located in unowned or enemy territory, every unit in the defending stack is at war with the attacker, and the defender is within maximum artillery range of both the attacker and the target tile.
 11. Patch the game engine to use significantly less CPU time when idle by using a method similar to [smac-cpu-fix](https://github.com/vinceho/smac-cpu-fix/). Normally the game uses 100% of CPU time which can be a problem on laptop devices.
 12. When capturing a base, Recycling Tanks and Recreation Commons are not always destroyed unlike previously. They are sometimes randomly destroyed like other facilities (facility_capture_fix).
 13. Patch any faction with negative research rating to start accumulating labs on the first turn. In original rules each negative point results in an additional 5 turn delay before the faction starts accumulating labs, for example Believers had a 10 turn delay. Players on two lowest difficulty levels will also start accumulating labs immediately instead of 5 turns later (early_research_start).
@@ -528,6 +528,8 @@ If the line mentions a config variable name in parentheses, the patch can be opt
 94. Fix Peacekeeper AI scaling the tech bribe thresholds for joint attack proposals too high.
 95. Fix the faction holding a captured leader being told that it had liberated that leader when another faction's probe team broke into its headquarters and freed the leader. This is displayed by modmenu.txt label WILLYFREE2.
 96. Fix attacking units being revealed to the defender only when the battle was displayed to the current player.
+97. Fix faction rankings update overwriting internal values while sorting them. This made multiple ranking leader checks used by AI diplomacy always pass causing it to change to a more hostile attitude.
+98. Fix AI probe teams repeating infiltrate datalinks action when it is not necessary. Modify them to attempt other actions such as procure research data when infiltration is not about to expire.
 
 
 Scient's patch

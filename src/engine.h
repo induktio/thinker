@@ -552,10 +552,10 @@ extern int* const SecretProjects;
 extern int* const CostRatios;
 extern uint8_t* const FactionStatus;
 extern int16_t (*const FactionTurnMight)[8];
-extern int* const FactionRankings;
-extern int* const RankingFactionIDUnk1;
-extern int* const RankingFactionIDUnk2;
-extern int* const FactionRankingsUnk;
+extern int* const FactionMight;
+extern int* const RankingFaction;
+extern int* const RankingFirstPlayer;
+extern int* const RankingLastPlayer;
 
 extern Sprite* const ImgMapMine;
 extern Sprite* const ImgMapFarm;

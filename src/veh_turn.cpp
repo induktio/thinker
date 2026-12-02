@@ -438,7 +438,8 @@ int __cdecl mod_alien_move(int veh_id) {
                     draw_tile(tx, ty, 2);
                     return 1;
                 }
-                if (best_offset >= 9) {
+                // Fix: check that no friendly units are at the target tile
+                if (best_offset >= 9 && !stack_check(veh_at(tx, ty), 1, veh->faction_id, -1, -1)) {
                     debug("alien_move_arty %d %d\n", veh_id, best_offset);
                     mod_battle_fight(veh_id, best_offset, 1, 1, 0);
                     return 1;

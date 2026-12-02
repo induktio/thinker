@@ -255,7 +255,7 @@ void __cdecl mod_base_kill(int base_id) {
     --plr->region_total_bases[region_at(base_x, base_y)];
     for (int i = *VehCount - 1; i >= 0; --i) {
         VEH* veh = &Vehs[i];
-        if (veh->home_base_id == base_id) {
+        if (i < *VehCount && veh->home_base_id == base_id) {
             if (veh->faction_id == faction_id) {
                 base->faction_id = -1;
                 int near_base_id = base_find_2(base_x, base_y, faction_id);
@@ -363,7 +363,7 @@ void __cdecl mod_base_kill(int base_id) {
     if (!is_ocean(mapsq(base_x, base_y))) {
         for (int i = *VehCount - 1; i >= 0; --i) {
             VEH* veh = &Vehs[i];
-            if (veh->triad() == TRIAD_SEA
+            if (i < *VehCount && veh->triad() == TRIAD_SEA
             && !map_range(base_x, base_y, veh->x, veh->y)) {
                 kill(i);
             }
@@ -378,7 +378,7 @@ void __cdecl mod_base_kill(int base_id) {
         }
         for (int i = *VehCount - 1; i >= 0; --i) {
             VEH* veh = &Vehs[i];
-            if (veh->triad() == TRIAD_LAND && !veh->in_transit()
+            if (i < *VehCount && veh->triad() == TRIAD_LAND && !veh->in_transit()
             && !map_range(base_x, base_y, veh->x, veh->y)) {
                 kill(i);
             }
@@ -642,7 +642,7 @@ void __cdecl mod_capture_base(int base_id, int faction_id_atk, int is_probe) {
         reset_territory();
         for (int i = *VehCount - 1; i >= 0; --i) {
             VEH* v = &Vehs[i];
-            if (v->faction_id != faction_id || v->home_base_id != base_id) {
+            if (i >= *VehCount || v->faction_id != faction_id || v->home_base_id != base_id) {
                 continue;
             }
             base->faction_id = -1;
@@ -896,7 +896,7 @@ void __cdecl mod_capture_base(int base_id, int faction_id_atk, int is_probe) {
         // Remove units incorrectly placed in mixed stacks with non-allied factions.
         if (is_probe) {
             for (int i = *VehCount - 1; i >= 0; --i) {
-                if (Vehs[i].x == base->x && Vehs[i].y == base->y
+                if (i < *VehCount && Vehs[i].x == base->x && Vehs[i].y == base->y
                 && Vehs[i].faction_id != faction_id && !has_pact(faction_id, Vehs[i].faction_id)) {
                     kill(i);
                 }
@@ -1327,8 +1327,8 @@ int __cdecl mod_cost_factor(int faction_id, BaseResType type, int base_id) {
     } else {
         value = conf.cost_factor[*DiffLevel];
         if (!conf.simple_cost_factor) {
-            value -= (great_satan(FactionRankings[7], 0) != 0);
-            value -= (!*MultiplayerActive && is_human(FactionRankings[7]));
+            value -= (great_satan(RankingFaction[MaxFacRank], 0) != 0);
+            value -= (!*MultiplayerActive && is_human(RankingFaction[MaxFacRank]));
         }
         value = multiplier * value / 10;
     }
@@ -1383,8 +1383,8 @@ int __cdecl mineral_factor(int faction_id, int SE_industry) {
     } else {
         value = conf.cost_factor[*DiffLevel];
         if (!conf.simple_cost_factor) {
-            value -= (great_satan(FactionRankings[7], 0) != 0);
-            value -= (!*MultiplayerActive && is_human(FactionRankings[7]));
+            value -= (great_satan(RankingFaction[MaxFacRank], 0) != 0);
+            value -= (!*MultiplayerActive && is_human(RankingFaction[MaxFacRank]));
         }
         value = multiplier * value / 10;
     }
@@ -1671,7 +1671,10 @@ void __cdecl mod_base_support() {
                     if (base_stats_upkeep()) {
                         for (int j = 0; j < 8; j++) {
                             if (*BaseForcesSupported > unit_support_free(j - 4, base->pop_size)) {
-                                plr->social_support[j] += unit_support_cost(j - 4);
+                                int sup_cost = unit_support_cost(j - 4);
+                                plr->social_support[j] += sup_cost
+                                    + max(0, sup_cost - base->mineral_intake_2 / 2)
+                                    * (1 + (sup_cost >= base->mineral_intake_2));
                             }
                         }
                     }
@@ -2062,9 +2065,10 @@ void __cdecl mod_base_minerals() {
         - clamp(Factions[faction_id].satellites_mineral, 0, (int)base->pop_size))
         / eco_dmg_reduction;
     if (is_human(faction_id)) {
-        base->eco_damage += ((Factions[faction_id].major_atrocities
-            + TectonicDetonationCount[faction_id]) * 5) / (clamp(*MapSeaLevel, 0, 100)
-            / clamp(WorldBuilder->sea_level_rises, 1, 100) + eco_dmg_reduction);
+        int eco_div = clamp(*MapSeaLevel, 0, 100)
+            / clamp(WorldBuilder->sea_level_rises, 1, 100) + eco_dmg_reduction;
+        base->eco_damage += (Factions[faction_id].major_atrocities * 5) / eco_div;
+        base->eco_damage += (TectonicDetonationCount[faction_id] * 5) / eco_div;
     }
     if (base->eco_damage < 0) {
         base->eco_damage = 0;
@@ -2198,6 +2202,7 @@ void __cdecl mod_base_energy() {
     int coeff_econ = 4;
     int coeff_psych = 4;
 
+    base->labs_total += MFactions[faction_id].rule_research;
     if (has_fac_built(FAC_BIOLOGY_LAB, base_id)) {
         base->labs_total += conf.biology_lab_bonus;
     }

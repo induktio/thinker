@@ -946,7 +946,7 @@ void __cdecl mod_world_ruin(int x, int y) {
             code_set(x2, y2, i);
         }
     }
-    name_landmark(x, y, LM_RUINS);
+    name_landmark(x, y + 2, LM_RUINS);
 }
 
 void __cdecl mod_world_dune(int x, int y) {
@@ -1013,33 +1013,57 @@ void __cdecl mod_world_fresh(int x, int y) {
             return;
         }
     } else {
-        int tile_search = 0;
-        int region_search = -1;
-        for (int i = MaxRegionLandNum; i < MaxRegionNum; i++) {
-            int tile_count = Continents[i].tile_count;
-            if (tile_count >= 3 && tile_count <= 32 && tile_count >= tile_search) {
-                tile_search = tile_count;
-                region_search = i;
+        // Fix: refresh existing regions because tile counts of removed regions may not
+        // be cleared and could be selected. Check also that the region is not bad_reg
+        // and it does not already have LM_FRESH to allow multiple similar landmarks.
+        Path_continents(Paths);
+        int tile_count[MaxRegionNum] = {};
+        int fresh_count[MaxRegionNum] = {};
+        for (int y2 = 0; y2 < *MapAreaY; y2++) {
+            for (int x2 = y2 & 1; x2 < *MapAreaX; x2 += 2) {
+                MAP* sq = mapsq(x2, y2);
+                if (sq && sq->region < MaxRegionNum) {
+                    tile_count[sq->region]++;
+                    fresh_count[sq->region] += ((sq->lm_items() & LM_FRESH) != 0);
+                }
             }
         }
-        if (region_search < 0) {
+        int best_tiles = 0;
+        int best_region = -1;
+        for (int i = MaxRegionLandNum; i < MaxRegionNum; i++) {
+            int tiles = tile_count[i];
+            if (!bad_reg(i) && !fresh_count[i] && tiles >= 3 && tiles <= 32 && tiles >= best_tiles) {
+                best_tiles = tiles;
+                best_region = i;
+            }
+        }
+        if (best_region < 0) {
             return;
         }
-        region = region_search;
+        region = best_region;
     }
-    int x_search = -1;
-    bool has_landmark = false;
-    for (int y_it = *MapAreaY - 1; y_it >= 0 ; y_it--) {
-        for (int x_it = y_it & 1; x_it < *MapAreaX; x_it += 2) {
-            if (region_at(x_it, y_it) == region) {
-                bit2_set(x_it, y_it, LM_FRESH, true);
-                if (x_search < 0) {
-                    x_search = x_it;
+    int name_x = -1;
+    int name_y = -1;
+    bool has_name = false;
+    for (int y2 = *MapAreaY - 1; y2 >= 0 ; y2--) {
+        for (int x2 = y2 & 1; x2 < *MapAreaX; x2 += 2) {
+            if (region_at(x2, y2) == region) {
+                bit2_set(x2, y2, LM_FRESH, true);
+                if (name_x < 0) {
+                    name_x = x2;
+                    name_y = y2;
                 }
-            } else if (!has_landmark && x_search >= 0) {
-                int x_fresh = (x_search + x_it - 2) / 2;
-                name_landmark(((x_fresh ^ y_it) & 1) ^ x_fresh, y_it, LM_FRESH);
-                has_landmark = true;
+            } else if (!has_name && name_x >= 0) {
+                int nx = (name_x + x2 - 2) / 2;
+                int ny = y2;
+                // Fix: handle special cases where the landmark is near the map edge
+                if (abs(name_x - x2) > *MapHalfX) {
+                    nx = name_x;
+                    ny = name_y;
+                }
+                nx = ((nx ^ ny) & 1) ^ nx;
+                name_landmark(nx, ny, LM_FRESH);
+                has_name = true;
             }
         }
     }
@@ -1071,7 +1095,7 @@ void __cdecl mod_world_volcano(int x, int y, int skip_label) {
     *MountPlanetX = x;
     *MountPlanetY = y;
     if (!skip_label) {
-        name_landmark(x, y, LM_VOLCANO);
+        name_landmark(x, y + 2, LM_VOLCANO);
     }
 }
 
@@ -1423,7 +1447,7 @@ void world_generate(uint32_t seed) {
         / clamp(*MapAreaSqRoot, 120, 240);
 
     for (y = 0; y < *MapAreaY; y++) {
-        float Wcaps = 1.0f - min(1.0f, (min(y, *MapAreaY - y) / (max(1.0f, *MapAreaY * 0.2f))));
+        float Wcaps = 1.0f - min(1.0f, (min(y, *MapAreaY - y - 1) / (max(1.0f, *MapAreaY * 0.2f))));
 
         for (x = y&1; x < *MapAreaX; x+=2) {
             float value = world_fractal(noise, Warea, x, y) + Wmid - 0.5f*Wcaps;

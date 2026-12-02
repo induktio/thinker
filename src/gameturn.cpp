@@ -1025,7 +1025,7 @@ void __cdecl random_events(int flag) {
 
     switch (event_value) {
     case 0:
-        if (FactionRankings[7] != faction_id
+        if (RankingFaction[MaxFacRank] != faction_id
         || (is_human(faction_id) && plr->diff_level <= 1)
         || !map_rand.get(0, 4)) {
             base->event_flags |= BEVENT_BUMPER;
@@ -1053,7 +1053,7 @@ void __cdecl random_events(int flag) {
         }
         return;
     case 2:
-        if (FactionRankings[7] != faction_id
+        if (RankingFaction[MaxFacRank] != faction_id
         || (is_human(faction_id) && plr->diff_level <= 1)
         || !map_rand.get(0, 4)) {
             base->event_flags |= BEVENT_INDUSTRY;
@@ -1077,7 +1077,7 @@ void __cdecl random_events(int flag) {
         }
         return;
     case 4:
-        if (FactionRankings[7] != faction_id
+        if (RankingFaction[MaxFacRank] != faction_id
         || (is_human(faction_id) && plr->diff_level <= 1)
         || !map_rand.get(0, 4)) {
             base->event_flags |= BEVENT_HEAT_WAVE;

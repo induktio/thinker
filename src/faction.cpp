@@ -808,7 +808,7 @@ Determine if the overall dominant human faction is a minor threat based on base 
 Return Value: Is faction minor threat? true/false
 */
 int __cdecl great_beelzebub(int faction_id, int is_aggressive) {
-    if (is_human(faction_id) && FactionRankings[7] == faction_id) {
+    if (is_human(faction_id) && RankingFaction[MaxFacRank] == faction_id) {
         int bases_threat = (*CurrentTurn + 25) / 50;
         if (bases_threat < 4) {
             bases_threat = 4;
@@ -849,8 +849,8 @@ int __cdecl great_satan(int faction_id, int is_aggressive) {
             factor = 1;
             diff_factor = DIFF_TALENT;
         }
-        return (factor * FactionRankingsUnk[FactionRankings[7]]
-            >= diff_factor * FactionRankingsUnk[FactionRankings[6]]);
+        return (factor * FactionMight[RankingFaction[MaxFacRank]]
+            >= diff_factor * FactionMight[RankingFaction[MaxFacRank - 1]]);
     }
     return false;
 }
@@ -1682,7 +1682,7 @@ static int __cdecl evaluate_attack(int faction_id, int faction_id_tgt, int facti
             return false;
         }
     }
-    if (plr->AI_fight < 0 && !common_enemy && FactionRankings[7] != faction_id_tgt) {
+    if (plr->AI_fight < 0 && !common_enemy && RankingFaction[MaxFacRank] != faction_id_tgt) {
         return false;
     }
     // Modify attacks to be less likely when AI has only few bases
@@ -2246,9 +2246,9 @@ int __cdecl mod_setup_player(int faction_id, int setup_id, int is_probe) {
         if (!is_human(faction_id) || *MultiplayerActive) {
             plr->unk_102 = 0;
             set_alive(faction_id, false);
-            int other_id = FactionRankings[7];
+            int other_id = RankingFaction[MaxFacRank];
             if (faction_id == other_id) {
-                other_id = FactionRankings[6];
+                other_id = RankingFaction[MaxFacRank - 1];
             }
             int num_active = 0;
             int num_allied = 0;

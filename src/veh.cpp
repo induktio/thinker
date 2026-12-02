@@ -1517,7 +1517,7 @@ GOODY_START:
         if (*BaseFindDist < 3) {
             goto GOODY_NEXT;
         }
-        if (*MultiplayerActive && faction_id == *RankingFactionIDUnk2 && !goody_rand(2)) {
+        if (*MultiplayerActive && faction_id == *RankingLastPlayer && !goody_rand(2)) {
             goto GOODY_NEXT;
         }
         bool val1, val2;
@@ -1813,7 +1813,7 @@ GOODY_START:
                 goto GOODY_NEXT;
             }
         }
-        if (*MultiplayerActive && faction_id == *RankingFactionIDUnk2 && !goody_rand(2)) {
+        if (*MultiplayerActive && faction_id == *RankingLastPlayer && !goody_rand(2)) {
             goto GOODY_NEXT;
         }
         if (is_sea) {

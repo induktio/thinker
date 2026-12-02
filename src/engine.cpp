@@ -291,15 +291,12 @@ int* const ProbeTargetHasHSA = (int*)0x945B38;
 uint8_t* const TechOwners = (uint8_t*)0x9A6670;
 int* const SecretProjects = (int*)0x9A6514;
 int* const CostRatios = (int*)0x689378;
-// [2] Bitfields for player controlled/active faction status
-uint8_t* const FactionStatus = (uint8_t*)0x9A64E8;
-// [1000][8] ? Per turn might ratings for each faction
-int16_t (*const FactionTurnMight)[8] = (int16_t (*)[8])(0x9A68AC);
-// [8] Current relative faction ranking
-int* const FactionRankings = (int*)0x9A64EC;
-int* const RankingFactionIDUnk1 = (int*)0x9A650C;
-int* const RankingFactionIDUnk2 = (int*)0x9A6510;
-int* const FactionRankingsUnk = (int*)0x945DD8; // [8]
+uint8_t* const FactionStatus = (uint8_t*)0x9A64E8; // [2] bitfields for player/active faction status
+int16_t (*const FactionTurnMight)[8] = (int16_t (*)[8])(0x9A68AC); // [1000][8]
+int* const FactionMight = (int*)0x945DD8; // [8]
+int* const RankingFaction = (int*)0x9A64EC; // [8]
+int* const RankingFirstPlayer = (int*)0x9A650C;
+int* const RankingLastPlayer = (int*)0x9A6510;
 
 Sprite* const ImgMapMine = (Sprite*)0x776A50;
 Sprite* const ImgMapFarm = (Sprite*)0x79204C;

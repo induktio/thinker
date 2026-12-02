@@ -203,11 +203,11 @@ void __cdecl enemies_trade_tech(int faction_id_1, int faction_id_2) {
     if (tech_to1 >= 0 && tech_to2 >= 0) {
         tech_achieved(faction_id_1, tech_to1, faction_id_2, 0);
         tech_achieved(faction_id_2, tech_to2, faction_id_1, 0);
-    } else if ((plr1.diplo_status[faction_id_2] & DIPLO_PACT) && great_satan(FactionRankings[7], 0)) {
-        if (tech_to1 >= 0 && Factions[*RankingFactionIDUnk1].tech_ranking >= plr2.tech_ranking) {
+    } else if ((plr1.diplo_status[faction_id_2] & DIPLO_PACT) && great_satan(RankingFaction[MaxFacRank], 0)) {
+        if (tech_to1 >= 0 && Factions[*RankingFirstPlayer].tech_ranking >= plr2.tech_ranking) {
             tech_achieved(faction_id_1, tech_to1, faction_id_2, 0);
         }
-        if (tech_to2 >= 0 && Factions[*RankingFactionIDUnk1].tech_ranking >= plr1.tech_ranking) {
+        if (tech_to2 >= 0 && Factions[*RankingFirstPlayer].tech_ranking >= plr1.tech_ranking) {
             tech_achieved(faction_id_2, tech_to2, faction_id_1, 0);
         }
     }
@@ -255,8 +255,8 @@ void __cdecl enemies_treaty(int faction_id_1, int faction_id_2, int trade_tech) 
         treaty_on(faction_id_1, faction_id_2, DIPLO_TREATY);
         return;
     }
-    if ((FactionRankings[7] == faction_id_1 && plr2.ranking >= 5)
-    || (FactionRankings[7] == faction_id_2 && plr1.ranking >= 5)
+    if ((RankingFaction[MaxFacRank] == faction_id_1 && plr2.ranking >= 5)
+    || (RankingFaction[MaxFacRank] == faction_id_2 && plr1.ranking >= 5)
     || (status12 & (DIPLO_ATROCITY_VICTIM|DIPLO_WANT_REVENGE))
     || (plr2.diplo_status[faction_id_1] & (DIPLO_ATROCITY_VICTIM|DIPLO_WANT_REVENGE))
     || plr1.major_atrocities
@@ -1629,7 +1629,7 @@ void __cdecl enemy_strategy(int faction_id) {
         }
 
         int unk_6 = plr.region_unk_6[region];
-        int satan_bonus = great_satan(FactionRankings[7], 0);
+        int satan_bonus = great_satan(RankingFaction[MaxFacRank], 0);
         int growth_base = (plr.base_count > 4) + (unk_6 < 4) - ((*GameState & STATE_UNK_100) ? 2 : 0)
             + satan_bonus + factions_present + (*MapAreaTiles > 3200);
         int expand = 0;

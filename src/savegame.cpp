@@ -243,7 +243,7 @@ int __cdecl game_data(FILE* fp, int write_file) {
     if (!file_feed(MFactions, 0x2CE0u, 1u, fp)) {
         return 1;
     }
-    if (!file_feed(FactionRankingsUnk, 0x20u, 1u, fp)) {
+    if (!file_feed(FactionMight, 0x20u, 1u, fp)) {
         return 1;
     }
     if (!*SaveFileWrite && !*SaveFileMenu && !(*GameState & STATE_GAME_DONE)) {

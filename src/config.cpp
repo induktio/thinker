@@ -617,20 +617,20 @@ void __cdecl read_faction(MFaction* plr, int toggle) {
     plr->AI_wealth = clamp(text_item_number(), 0, 1);
     plr->AI_growth = clamp(text_item_number(), 0, 1);
     text_get();
-    char* parse_check;
-    while ((parse_check = text_item()) && strlen(parse_check) > 0) {
+    char* parse_token;
+    while ((parse_token = text_item()) && strlen(parse_token) > 0) {
         char parse_rule[StrBufLen];
-        strcpy_n(parse_rule, StrBufLen, parse_check);
+        strcpy_n(parse_rule, StrBufLen, parse_token);
         char* parse_param = text_item();
         if (is_bonus(parse_rule, BN_TECH)) {
             // TODO: this will have issues if custom tech abbreviations starting with numbers are used
-            int player_selected = atoi(parse_param);
-            if (!player_selected && plr->faction_bonus_count < MaxBonusNum) {
+            int param_value = atoi(parse_param);
+            if (!param_value && plr->faction_bonus_count < MaxBonusNum) {
                 plr->faction_bonus_id[plr->faction_bonus_count] = RULE_TECH;
                 plr->faction_bonus_val1[plr->faction_bonus_count] = tech_name(parse_param);
                 plr->faction_bonus_count++;
             } else {
-                plr->rule_tech_selected = player_selected;
+                plr->rule_tech_selected = param_value;
             }
         } else if (is_bonus(parse_rule, BN_MORALE)) {
             if (parse_param[0] == '+') {
@@ -705,7 +705,8 @@ void __cdecl read_faction(MFaction* plr, int toggle) {
             // Moved faction_bonus_count check to start rather than inner loop
             for (int j = 0; j < MaxSocialCatNum; j++) {
                 for (int k = 0; k < MaxSocialModelNum; k++) {
-                    if (!_stricmp(parse_param, SocialField[j].soc_name[k])) {
+                    if (plr->faction_bonus_count < MaxBonusNum
+                    && !_stricmp(parse_param, SocialField[j].soc_name[k])) {
                         plr->faction_bonus_id[plr->faction_bonus_count] =
                             is_bonus(parse_rule, BN_IMPUNITY) ? RULE_IMPUNITY : RULE_PENALTY;
                         plr->faction_bonus_val1[plr->faction_bonus_count] = j; // category id

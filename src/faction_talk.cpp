@@ -394,7 +394,7 @@ void __cdecl introduce(int faction_id, int faction_id_2) {
             parse_says(5, get_noun(faction_id), -1, -1);
         } else if (roll == 3) {
             char buf[StrBufLen];
-            const char* might = Might[clamp(7 - plr.ranking, 0, 6)].adj;
+            const char* might = Might[clamp(MaxFacRank - plr.ranking, 0, 6)].adj;
             if (*GameLanguage) {
                 snprintf(buf, StrBufLen, "%s", might);
             } else {
@@ -550,8 +550,8 @@ void __cdecl tech_analysis(int faction_id, int faction_id_2) {
                                 }
                             }
                             if (((plr.diff_level >= DIFF_TRANSCEND
-                            && (!*MultiplayerActive || faction_id != *RankingFactionIDUnk2))
-                            || (*MultiplayerActive && faction_id == *RankingFactionIDUnk1))
+                            && (!*MultiplayerActive || faction_id != *RankingLastPlayer))
+                            || (*MultiplayerActive && faction_id == *RankingFirstPlayer))
                             && *DiploTradeTechProject == -1) {
                                 project = -2 - i;
                                 *DiploTradeTechProject = -2 - i;
@@ -1436,8 +1436,8 @@ int __cdecl tech_trade(int faction_id, int faction_id_2, int rival_init, int cou
             && !(status_12 & DIPLO_PACT)
             && !(cmp.player_flags & PFLAG_COOP_WITH_HUMAN)
             && (great_satan(faction_id, 0)
-            || (3 * FactionRankingsUnk[faction_id] > 4 * FactionRankingsUnk[*RankingFactionIDUnk2]
-            && 3 * plr.tech_ranking > 4 * Factions[*RankingFactionIDUnk2].tech_ranking))) {
+            || (3 * FactionMight[faction_id] > 4 * FactionMight[*RankingLastPlayer]
+            && 3 * plr.tech_ranking > 4 * Factions[*RankingLastPlayer].tech_ranking))) {
                 fear = true;
             }
             if (fear) {
@@ -1552,7 +1552,7 @@ int __cdecl tech_trade(int faction_id, int faction_id_2, int rival_init, int cou
         && proposal_id != DiploProposalBuyTech && proposal_id != DiploProposalTradeCommlink
         && (status_21 & DIPLO_PACT)
         && *DiploFriction < 10
-        && ((!*MultiplayerActive && !(*GameRules & RULES_INTENSE_RIVALRY)) || faction_id != *RankingFactionIDUnk1)
+        && ((!*MultiplayerActive && !(*GameRules & RULES_INTENSE_RIVALRY)) || faction_id != *RankingFirstPlayer)
         && !*DiploGreatSatan) {
             if (cmp.ranking > plr.ranking || (plr.ranking >= 6 && cmp.ranking >= 3)) {
                 if (cmp.tech_ranking > plr.tech_ranking
@@ -1587,9 +1587,9 @@ int __cdecl tech_trade(int faction_id, int faction_id_2, int rival_init, int cou
         }
         bool refuse = (*DiploTradeWantTech1 < 0 || !tech_counter || *DiploGreatSatan);
         if (!refuse && *MultiplayerActive) {
-            int rival = *RankingFactionIDUnk2;
-            if ((agenda_12 & AGENDA_UNK_80) && faction_id == *RankingFactionIDUnk1 && !(status_12 & DIPLO_PACT)
-            && (Factions[rival].ranking < 5 || 2 * FactionRankingsUnk[faction_id] > 3 * FactionRankingsUnk[rival])) {
+            int rival = *RankingLastPlayer;
+            if ((agenda_12 & AGENDA_UNK_80) && faction_id == *RankingFirstPlayer && !(status_12 & DIPLO_PACT)
+            && (Factions[rival].ranking < 5 || 2 * FactionMight[faction_id] > 3 * FactionMight[rival])) {
                 refuse = true;
             } else if ((agenda_12 & AGENDA_UNK_100)
             && (faction_id != rival || (plr.ranking >= 6 && !*DiploRunawayLeader))) {
@@ -1602,10 +1602,10 @@ int __cdecl tech_trade(int faction_id, int faction_id_2, int rival_init, int cou
                 || plr.integrity_blemishes > 3
                 || ((*GameRules & RULES_INTENSE_RIVALRY)
                 && (agenda_12 & AGENDA_UNK_80)
-                && faction_id == *RankingFactionIDUnk1
+                && faction_id == *RankingFirstPlayer
                 && !(status_12 & DIPLO_PACT)
-                && 3 * FactionRankingsUnk[FactionRankings[MaxFacRank]]
-                > 4 * FactionRankingsUnk[FactionRankings[MaxFacRank - 1]])
+                && 3 * FactionMight[RankingFaction[MaxFacRank]]
+                > 4 * FactionMight[RankingFaction[MaxFacRank - 1]])
                 || ((*GameRules & RULES_INTENSE_RIVALRY)
                 && (agenda_12 & AGENDA_UNK_100)
                 && !(status_12 & DIPLO_PACT)
@@ -1737,7 +1737,7 @@ int __cdecl tech_trade(int faction_id, int faction_id_2, int rival_init, int cou
         if (choice == 2) {
             if ((!(status_21 & DIPLO_PACT) || !(status_21 & DIPLO_HAVE_SURRENDERED))
             && (!strcmp(m_cmp.filename, "HIVE")
-            || (*MultiplayerActive && faction_id == *RankingFactionIDUnk1)
+            || (*MultiplayerActive && faction_id == *RankingFirstPlayer)
             || (strcmp(m_cmp.filename, "UNIV")
             && (great_satan(faction_id, 0)
             || cmp.tech_ranking > plr.tech_ranking)))) {
@@ -1824,18 +1824,18 @@ int __cdecl propose_pact(int faction_id, int faction_id_2) {
     }
     int helper = (*DiploHelpFaction ? *DiploHelpFaction : *DiploAcceptedFaction);
     if (*MultiplayerActive) {
-        if (faction_id == *RankingFactionIDUnk1
-        && (Factions[*RankingFactionIDUnk2].ranking < 6
-        || 2 * FactionRankingsUnk[faction_id] > 3 * FactionRankingsUnk[*RankingFactionIDUnk2])) {
+        if (faction_id == *RankingFirstPlayer
+        && (Factions[*RankingLastPlayer].ranking < 6
+        || 2 * FactionMight[faction_id] > 3 * FactionMight[*RankingLastPlayer])) {
             score++;
         }
-        if (faction_id == *RankingFactionIDUnk2
+        if (faction_id == *RankingLastPlayer
         && (plr.ranking < 6
-        || 2 * FactionRankingsUnk[FactionRankings[MaxFacRank]] > 3 * FactionRankingsUnk[faction_id])) {
+        || 2 * FactionMight[RankingFaction[MaxFacRank]] > 3 * FactionMight[faction_id])) {
             score--;
         }
     }
-    if ((*GameRules & RULES_INTENSE_RIVALRY) && faction_id == *RankingFactionIDUnk1) {
+    if ((*GameRules & RULES_INTENSE_RIVALRY) && faction_id == *RankingFirstPlayer) {
         score++;
     }
     if ((*GameRules & RULES_VICTORY_COOPERATIVE) && !(*GameRules & RULES_INTENSE_RIVALRY)) {
@@ -2020,8 +2020,8 @@ int __cdecl propose_pact(int faction_id, int faction_id_2) {
         }
     }
     if (great_satan(faction_id, 0) || *DiploPlayerPactCount > 1
-    || (*MultiplayerActive && faction_id == *RankingFactionIDUnk1
-    && (*DiploPlayerPactCount || cmp.ranking > Factions[*RankingFactionIDUnk2].ranking))) {
+    || (*MultiplayerActive && faction_id == *RankingFirstPlayer
+    && (*DiploPlayerPactCount || cmp.ranking > Factions[*RankingLastPlayer].ranking))) {
         price = 50 * (max(2 * price, 5 * *CurrentTurn) / 50);
         bool proceed;
         if (plr.energy_credits >= price) {
@@ -2119,7 +2119,7 @@ int __cdecl propose_pact(int faction_id, int faction_id_2) {
             *DiploHelpFaction = 0;
             *DiploEnemyAllyCount = 0;
         } else if (threatened
-        || (FactionRankings[MaxFacRank] == faction_id && *DiploAlterFear >= 0)
+        || (RankingFaction[MaxFacRank] == faction_id && *DiploAlterFear >= 0)
         || *DiploReputation > 2 || *DiploAlterFear > 0) {
             cmp.diplo_patience[faction_id]++;
             if (!paid) {
@@ -2328,7 +2328,7 @@ int __cdecl propose_treaty(int faction_id, int faction_id_2) {
             diplo_unlock();
             *DiploHelpFaction = 0;
             *DiploEnemyAllyCount = 0;
-        } else if ((threatened || FactionRankings[MaxFacRank] == faction_id || *DiploReputation > 3
+        } else if ((threatened || RankingFaction[MaxFacRank] == faction_id || *DiploReputation > 3
         || *DiploCounterProposal == DiploCounterFriendship) && !paid && strcmp(m_cmp.filename, "GAIANS")) {
             X_dialog("REJTREATYNOHELP", faction_id_2);
             cmp.diplo_patience[faction_id]++;
@@ -2401,9 +2401,9 @@ int __cdecl propose_attack(int faction_id, int faction_id_2) {
             score /= 2;
         }
     }
-    if (FactionRankings[MaxFacRank] == target) {
-        int top_strength = FactionRankingsUnk[FactionRankings[MaxFacRank]];
-        int second_strength = FactionRankingsUnk[FactionRankings[MaxFacRank - 1]];
+    if (RankingFaction[MaxFacRank] == target) {
+        int top_strength = FactionMight[RankingFaction[MaxFacRank]];
+        int second_strength = FactionMight[RankingFaction[MaxFacRank - 1]];
         if (top_strength >= 2 * second_strength) {
             score /= 4;
         } else if (great_satan(target, 0)) {
@@ -3759,7 +3759,7 @@ int __cdecl base_swap(int faction_id, int faction_id_2) {
     }
     // Fix: added zero division check
     int price = ask_value * (cmp.ranking + plr.ranking) / max(1, 2 * cmp.ranking);
-    if (FactionRankings[7] == faction_id) {
+    if (RankingFaction[MaxFacRank] == faction_id) {
         price *= 2;
     }
     int counter = *DiploCounterProposal;

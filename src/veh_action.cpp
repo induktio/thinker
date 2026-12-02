@@ -601,22 +601,33 @@ void __cdecl action_road_to(net_int_t veh_id) {
 
 #pragma GCC diagnostic pop
 
+static bool allow_defend_arty(int veh_id, int near_stack_id, int owner_id) {
+    VEH* veh = &Vehs[veh_id];
+    bool has_arty = false;
+    for (int i = veh_top(near_stack_id); i >= 0; i = Vehs[i].next_veh_id_stack) {
+        if (!at_war(veh->faction_id, Vehs[i].faction_id)) {
+            return false;
+        }
+        if ((owner_id < 0 || Vehs[i].faction_id == owner_id) && can_arty(Vehs[i].unit_id, true)) {
+            has_arty = true;
+        }
+    }
+    return has_arty;
+}
+
 void __cdecl action_destroy(int veh_id, int tgt_item, int tgt_x, int tgt_y) {
     const int player_id = *CurrentPlayerFaction;
     VEH* veh = &Vehs[veh_id];
     int faction_id = veh->faction_id;
     int tx = tgt_x;
     int ty = tgt_y;
-    // Fix bug that occurs after an artillery attack on unoccupied tile and then selecting
-    // another unit to view combat odds and cancel the attack. After this VehAttackFlags will not
-    // get cleared and bombarding next unoccupied tile always destroys the bombarding unit.
-    veh_skip(veh_id);
-    *VehAttackFlags = 0;
     veh->state |= VSTATE_UNK_40;
     bool is_forest_destroy = false;
     bool is_bombard = false;
     bool do_combat = false;
     bool do_arty = false;
+    // Fix: move veh_skip call after checking for nearby counter artillery to avoid issues where
+    // the attacking unit incorrectly gets the maximum hasty penalty before the battle.
 
     if (!on_map(tx, ty)) {
         tx = veh->x;
@@ -627,6 +638,7 @@ void __cdecl action_destroy(int veh_id, int tgt_item, int tgt_x, int tgt_y) {
             if (faction_id == player_id) {
                 boom_veh(tx, ty, 0x80, veh_id);
             }
+            veh_skip(veh_id);
             return;
         }
         if ((game_rand() % 2) == 0) {
@@ -638,8 +650,7 @@ void __cdecl action_destroy(int veh_id, int tgt_item, int tgt_x, int tgt_y) {
         is_bombard = true;
         bool skip_boom = false;
         if (faction_id != player_id) {
-            int terr = whose_territory(player_id, tx, ty, 0, 0);
-            if (terr != player_id) {
+            if (whose_territory(player_id, tx, ty, 0, 0) != player_id) {
                 skip_boom = true;
             }
         }
@@ -652,21 +663,21 @@ void __cdecl action_destroy(int veh_id, int tgt_item, int tgt_x, int tgt_y) {
         }
         int owner = whose_territory(faction_id, tx, ty, 0, 0);
         if (owner != faction_id) {
-            for (int i = 1; i < 25; i++) {
+            const int num = TableRange[clamp(Rules->artillery_max_rng, 1, MaxTableRange)];
+            for (int i = 1; i < num; i++) {
                 int px = wrap(veh->x + TableOffsetX[i]);
                 int py = veh->y + TableOffsetY[i];
-                if (on_map(px, py) && map_range(veh->x, veh->y, px, py) <= 2) {
+                if (on_map(px, py) && map_range(tx, ty, px, py) <= Rules->artillery_max_rng) {
                     int stack_id = stack_fix(veh_at(px, py));
-                    if (stack_id >= 0) {
-                        if (stack_check(stack_id, 15, owner, -1, -1)) {
-                            mod_battle_fight(veh_id, i, 1, 1, 0);
-                            return;
-                        }
+                    if (stack_id >= 0 && allow_defend_arty(veh_id, stack_id, owner)) {
+                        mod_battle_fight(veh_id, i, 1, 1, 0);
+                        return;
                     }
                 }
             }
         }
     }
+    veh_skip(veh_id);
     if (do_arty) {
         int unit_id = veh->unit_id;
         if (Units[unit_id].triad() == TRIAD_AIR && !Units[unit_id].is_missile()) {

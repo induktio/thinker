@@ -1177,9 +1177,9 @@ void __cdecl planet_busting(int veh_id, int tx, int ty) {
         boom(tx, ty, 17);
         boom(tx, ty, 18);
         major_atrocity(faction_id, tgt_base_faction_id);
-        *VehDrawAttackID = -1;
-        *VehDrawDefendID = -1;
     }
+    // Fix: also clear the draw ids when the planet buster was shot down and removed
+    reset_veh_draw();
 }
 
 /*
@@ -1291,12 +1291,6 @@ int __cdecl mod_battle_fight(int veh_id, int offset, int table_offset, int optio
     } else {
         x2 = wrap(veh->x + BaseOffsetX[offset]);
         y2 = veh->y + BaseOffsetY[offset];
-    }
-    for (int i = 0; i < *VehCount; i++) {
-        if (Vehs[i].x == x2 && Vehs[i].y == y2 && Vehs[i].faction_id == veh->faction_id) {
-            // Skip alien_move or action_destroy artillery attack on friendly units
-            return 0;
-        }
     }
     return mod_battle_fight_2(veh_id, offset, x2, y2, table_offset, option, def_id);
 }

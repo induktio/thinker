@@ -1679,12 +1679,13 @@ static bool valid_start(int faction_id, int setup_id, int is_reset, int iter, in
     }
     int native_range = min_range(natives, x, y);
     int spawn_range = min_range(spawns, x, y);
+    int xy_val = (*MapAreaTiles >= 6400 ? 12 : 10);
     int max_dst = (*MapAreaTiles >= 6400 ? 7 : 5);
     int dst[4] = {0, 0, 0, 0};
     int sea = 0;
     int min_sc = 80 - iter/4 - max(0, iter - 500)/2 + 20 * max(0, 12 - spawn_range);
-    int sc = min(0, -10 * (8 - min(y, *MapAreaY - y - 1)))
-        + min(0, map_is_flat() ? -10 * (8 - min(x, *MapAreaX - x - 1)) : 0);
+    int sc = min(0, -8 * (xy_val - min(y, *MapAreaY - y - 1)))
+        + min(0, map_is_flat() ? -8 * (xy_val - min(x, *MapAreaX - x - 1)) : 0);
 
     if (native_range < max(native_limit, 8 - iter/16)) {
         return false;

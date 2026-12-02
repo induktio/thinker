@@ -208,6 +208,12 @@ static bool keep_spying(int faction_id, int faction_id_tgt) {
         || (faction_id == *GovernorFaction && !MFactions[faction_id_tgt].is_alien());
 }
 
+static bool probe_skip_infiltrate(int faction_id, int faction_id_tgt) {
+    return has_treaty(faction_id, faction_id_tgt, DIPLO_HAVE_INFILTRATOR)
+        && (!conf.counter_espionage || keep_spying(faction_id, faction_id_tgt)
+        || MFactions[faction_id].thinker_probe_end_turn[faction_id_tgt] - *CurrentTurn >= 5);
+}
+
 void __cdecl probe_renew_set(int faction_id, int faction_id_tgt, int turns) {
     if (faction_id >= 0 && faction_id < MaxPlayerNum
     && faction_id_tgt >= 0 && faction_id_tgt < MaxPlayerNum) {
@@ -314,6 +320,50 @@ int __thiscall probe_popup_start(Popup* This, int veh_id, int base_id, int a4, c
 }
 
 /*
+Fix AI probe teams repeating infiltrate datalinks action when it is not necessary. Modify them
+to attempt other actions such as procure research data when infiltration is not about to expire.
+*/
+static int probe_change_action(int veh_id, int tgt_base_id) {
+    BASE* base = &Bases[tgt_base_id];
+    const int veh_fc_id = Vehs[veh_id].faction_id;
+    const int tgt_fc_id = base->faction_id;
+    Faction* plr = &Factions[veh_fc_id];
+    Faction* tgt = &Factions[tgt_fc_id];
+    const bool hostile = plr->diplo_status[tgt_fc_id] & (DIPLO_WANT_REVENGE|DIPLO_VENDETTA);
+    std::vector<int> choices;
+
+    if (Rules->tgl_probe_steal_tech) {
+        if (!(plr->player_flags & PFLAG_MAP_REVEALED)
+        && !(base->state_flags & BSTATE_RESEARCH_DATA_STOLEN)) {
+            for (int i = *BaseCount - 1; i >= 0; --i) {
+                if (Bases[i].faction_id != veh_fc_id
+                && Bases[i].visibility & (1 << tgt_fc_id)
+                && !(Bases[i].visibility & (1 << veh_fc_id))) {
+                    choices.push_back({PRB_PROCURE_RESEARCH_DATA});
+                    break;
+                }
+            }
+        }
+        for (int i = 0; i < MaxTechnologyNum && choices.size() < 4; i++) {
+            if (has_tech(i, tgt_fc_id) && !has_tech(i, veh_fc_id)) {
+                choices.push_back({PRB_PROCURE_RESEARCH_DATA});
+            }
+        }
+    }
+    if (hostile) {
+        int credits = steal_energy(tgt_base_id);
+        for (int i = 0; i < 4 && credits >= 10; i++) {
+            choices.push_back({PRB_DRAIN_ENERGY_RESERVES});
+            credits = (credits - 10) / 2;
+        }
+        if (has_fac_built(FAC_HEADQUARTERS, tgt_base_id) && tgt->tech_accumulated >= tgt->tech_cost / 2) {
+            choices.push_back({PRB_ASSASSINATE_PROMINENT_RESEARCHERS});
+        }
+    }
+    return choices.size() ? choices[game_randv(choices.size())] : PRB_INFILTRATE_DATALINKS;
+}
+
+/*
 Option probe_action_fix enables several useful feature changes and fixes issues.
 For random sources GameRandom instance replaces previous uses of engine game_random.
 Externally reseeded game_rand is used as before but random replaces any instances of timeGetTime.
@@ -323,6 +373,7 @@ int __cdecl probe(int veh_id, int tgt_base_id, int tgt_veh_id, int toggle) {
 
     GameRandom loc_rnd;
     char name_buf[StrBufLen];
+    int prb_skip_change;
     int prb_action_val;
     int prb_free_leader;
     int prb_alt_action;
@@ -357,6 +408,7 @@ int __cdecl probe(int veh_id, int tgt_base_id, int tgt_veh_id, int toggle) {
     Faction* const plr = &Factions[veh_fc_id];
     Faction* const tgt = &Factions[tgt_fc_id];
 
+    prb_skip_change = 0;
     prb_alt_action = 0;
     prb_action_check = 0;
     prb_free_leader = -1;
@@ -485,6 +537,12 @@ int __cdecl probe(int veh_id, int tgt_base_id, int tgt_veh_id, int toggle) {
     while (true) {
 MOV_START:
         while (true) {
+            if (conf.probe_action_fix && !prb_skip_change && action_id == PRB_INFILTRATE_DATALINKS
+            && !is_human(veh_fc_id) && probe_skip_infiltrate(veh_fc_id, tgt_fc_id)) {
+                prb_skip_change = 1;
+                action_id = probe_change_action(veh_id, tgt_base_id);
+                debug("probe_change %d %d %d\n", veh_id, tgt_base_id, action_id);
+            }
             if (action_id == PRB_INFILTRATE_DATALINKS && *VehAttackFlags & 2) {
                 if (conf.counter_espionage ? !probe_has_renew(veh_fc_id, tgt_fc_id)
                 : !(plr->diplo_status[tgt_fc_id] & DIPLO_HAVE_INFILTRATOR)) {
@@ -630,7 +688,7 @@ MOV_START:
                 FacilityId facility_id = (FacilityId)((rnd_val + i) % Fac_All_ID_Last + 1);
                 if (facility_id == FAC_HEADQUARTERS) {
                     int cur_id = veh_at(Bases[tgt_base_id].x, Bases[tgt_base_id].y);
-                    if (stack_check(cur_id, 2, 5, -1, -1)) {
+                    if (stack_check(cur_id, 2, PLAN_PLANET_BUSTER, -1, -1)) {
                         sabotage_id = 98;
                         goto MOV_SABOTAGE;
                     }
@@ -950,7 +1008,7 @@ MOV_CHECK:
     action_id = check ? PRB_ACTIVATE_SABOTAGE_VIRUS : PRB_INFILTRATE_DATALINKS;
     tgt_region = region_at(Bases[tgt_base_id].x, Bases[tgt_base_id].y);
     if (check) {
-        if (plr->region_base_plan[tgt_region]
+        if (plr->region_base_plan[tgt_region] != PLAN_OFFENSE
         && Bases[tgt_base_id].talent_total == Bases[tgt_base_id].drone_total) {
             if (!(game_rand() & 1) && Bases[tgt_base_id].pop_size > 3) {
                 action_id = PRB_INCITE_DRONE_RIOTS;
@@ -1051,7 +1109,8 @@ MOV_CHECK:
 MOV_SABOTAGE:
     if (!(is_human(veh_fc_id))) {
         if (mod_morale_veh(veh_id, 1, 0) >= 5) {
-            if (stack_check(veh_at(Bases[tgt_base_id].x, Bases[tgt_base_id].y), 2, 5, -1, -1)) {
+            int cur_id = veh_at(Bases[tgt_base_id].x, Bases[tgt_base_id].y);
+            if (stack_check(cur_id, 2, PLAN_PLANET_BUSTER, -1, -1)) {
                 sabotage_id = 98;
                 prb_diff = 1;
             } else {
@@ -1087,7 +1146,7 @@ MOV_SABOTAGE:
     } else {
         Popup_start(&cur_popup, PopupScriptFile, "VIRUS", -1, 0, 0, 0);
         int cur_id = veh_at(Bases[tgt_base_id].x, Bases[tgt_base_id].y);
-        if (stack_check(cur_id, 2, 5, -1, -1)) {
+        if (stack_check(cur_id, 2, PLAN_PLANET_BUSTER, -1, -1)) {
             Dialogs_item(&cur_popup.dialogs, label_get(TL_PlanetBusterSilos), 98);
         }
         for (int i = 1; i < 70; i++) {
@@ -1181,7 +1240,7 @@ MOV_FRAME:
         prb_state = 0;
         for (int i = 1; i < MaxPlayerNum; i++) {
             if (i != veh_fc_id && i != tgt_fc_id) {
-                if (is_human(i) && is_alive(i) && i == *RankingFactionIDUnk1) {
+                if (is_human(i) && is_alive(i) && i == *RankingFirstPlayer) {
                     if (!(tgt->diplo_status[i] & DIPLO_VENDETTA) && tgt->diplo_status[i] & DIPLO_COMMLINK) {
                         prb_state = i;
                         ++prb_diff;

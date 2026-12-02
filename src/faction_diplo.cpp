@@ -59,8 +59,8 @@ void __cdecl diplomacy_check(int faction_id, int faction_id_2, int full_check) {
         && cmp.base_count > 1
         && (!(plr.diplo_status[faction_id_2] & DIPLO_PACT)
         || (cmp.ranking >= 5 && (!(*GameRules & RULES_VICTORY_COOPERATIVE) || *CurrentTurn < 200)));
-    *DiploRunawayLeader = FactionRankingsUnk[FactionRankings[7]] > 2 * FactionRankingsUnk[faction_id]
-        && cmp.ranking != 7;
+    *DiploRunawayLeader = FactionMight[RankingFaction[MaxFacRank]] > 2 * FactionMight[faction_id]
+        && cmp.ranking != MaxFacRank;
 
     if (cmp.player_flags & PFLAG_TEAM_UP_VS_HUMAN) {
         *DiploGreatSatan = 1;
@@ -113,7 +113,7 @@ void __cdecl diplomacy_check(int faction_id, int faction_id_2, int full_check) {
                     ++*DiploRivalStrongPacts;
                 }
                 ++*DiploRivalPactCount;
-                *DiploRivalPactScore += FactionRankingsUnk[i];
+                *DiploRivalPactScore += FactionMight[i];
             }
         }
     }
@@ -556,7 +556,7 @@ void __cdecl diplomacy_check(int faction_id, int faction_id_2, int full_check) {
     }
     if (great_satan(faction_id, 1)
     && *DiploRivalPactCount < 2
-    && FactionRankingsUnk[faction_id] >= *DiploRivalPactScore + 3 * FactionRankingsUnk[faction_id_2]
+    && FactionMight[faction_id] >= *DiploRivalPactScore + 3 * FactionMight[faction_id_2]
     && cmp.ranking < 6
     && cmp.mil_strength_1 < plr.mil_strength_1) {
         *DiploCanSurrender = 1;
@@ -1831,7 +1831,7 @@ void __cdecl communicate(int faction_id, int faction_id_2, int flag) {
                     if (plr.ranking < 5) {
                         price /= 2;
                     }
-                    if (plr.ranking == 7) {
+                    if (plr.ranking == MaxFacRank) {
                         price += price / 2;
                     }
                     if (plr.energy_credits >= price) {
@@ -2233,7 +2233,7 @@ TALK_DEMAND:
     && !(!*DiploHostility && *DiploConquestFear)
     && !((*DiploFearScale || has_treaty(faction_id_2, faction_id, DIPLO_PACT)) && !extort_demand)
     && !(cmp.tech_commerce_bonus > plr.tech_commerce_bonus
-    && FactionRankings[7] != faction_id
+    && RankingFaction[MaxFacRank] != faction_id
     && !extort_demand
     && !has_treaty(faction_id_2, faction_id, DIPLO_WANT_REVENGE)
     && (has_treaty(faction_id_2, faction_id, DIPLO_TREATY) || normal_contact))
