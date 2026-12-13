@@ -1052,6 +1052,21 @@ enum WinFlag {
     WIN_FL_OVERLAY_CANVAS = 0x40000000,
 };
 
+enum CaviarFlag {
+    CAV_FL_INIT_DONE = 0x1,
+    CAV_FL_MONO = 0x8,
+    CAV_FL_COLOR_TABLE = 0x10,
+    CAV_FL_DOWNSCALE_2X = 0x20,
+};
+
+enum CaviarRenderFlag {
+    CAV_RF_KEEP_DEPTH = 0x1,
+    CAV_RF_NO_SHADOW = 0x2,
+    CAV_RF_AUTO_CENTER = 0x4,
+    CAV_RF_NO_DRAW = 0x8,
+    CAV_RF_CENTER_STATIC = 0x10,
+};
+
 enum PopupFlag {
     POPUP_CHECKBOX = 0x1,
     POPUP_LISTBOX = 0x2,

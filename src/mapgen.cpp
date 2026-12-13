@@ -1042,30 +1042,34 @@ void __cdecl mod_world_fresh(int x, int y) {
         }
         region = best_region;
     }
+    // Fix: handle special cases where the landmark is near the map edge
     int name_x = -1;
     int name_y = -1;
-    bool has_name = false;
-    for (int y2 = *MapAreaY - 1; y2 >= 0 ; y2--) {
+    int end_x = -1;
+    bool has_loc = false;
+    for (int y2 = *MapAreaY - 1; y2 >= 0; y2--) {
         for (int x2 = y2 & 1; x2 < *MapAreaX; x2 += 2) {
-            if (region_at(x2, y2) == region) {
-                bit2_set(x2, y2, LM_FRESH, true);
-                if (name_x < 0) {
-                    name_x = x2;
-                    name_y = y2;
+            if (region_at(x2, y2) != region) {
+                continue;
+            }
+            bit2_set(x2, y2, LM_FRESH, true);
+            if (name_x < 0) {
+                name_x = x2;
+                name_y = y2;
+                end_x = x2;
+            } else if (!has_loc && y2 == name_y) {
+                if (x2 == end_x + 2) {
+                    end_x = x2;
+                } else {
+                    has_loc = true;
                 }
-            } else if (!has_name && name_x >= 0) {
-                int nx = (name_x + x2 - 2) / 2;
-                int ny = y2;
-                // Fix: handle special cases where the landmark is near the map edge
-                if (abs(name_x - x2) > *MapHalfX) {
-                    nx = name_x;
-                    ny = name_y;
-                }
-                nx = ((nx ^ ny) & 1) ^ nx;
-                name_landmark(nx, ny, LM_FRESH);
-                has_name = true;
             }
         }
+    }
+    if (name_x >= 0) {
+        int nx = (name_x + end_x) / 2;
+        nx = ((nx ^ name_y) & 1) ^ nx;
+        name_landmark(nx, name_y, LM_FRESH);
     }
 }
 

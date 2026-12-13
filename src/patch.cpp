@@ -405,6 +405,8 @@ bool patch_setup(Config* cf) {
     write_jump(0x4243F0, (int)clear_council_notify_2);
     write_jump(0x428350, (int)council);
     write_jump(0x4688E0, (int)MapWin_gen_overlays);
+    write_jump(0x46B1F0, (int)MapWin_set_center);
+    write_jump(0x46B310, (int)MapWin_focus);
     write_jump(0x476A50, (int)monument);
     write_jump(0x476B30, (int)clear_monuments);
     write_jump(0x4A0260, (int)sat_attack);
@@ -430,7 +432,9 @@ bool patch_setup(Config* cf) {
     write_jump(0x4CF380, (int)action_gate);
     write_jump(0x4CF480, (int)action_sat_attack);
     write_jump(0x4CF740, (int)action);
+    write_jump(0x4CF7C0, (int)Console_new_base);
     write_jump(0x4D8A70, (int)Console_automate);
+    write_jump(0x4D9170, (int)Console_arty);
     write_jump(0x4E13E0, (int)Console_editor_fungus);
     write_jump(0x4E3EF0, (int)whose_territory);
     write_jump(0x4E4020, (int)best_specialist);
@@ -456,6 +460,12 @@ bool patch_setup(Config* cf) {
     write_jump(0x50C2E0, (int)act_of_aggression);
     write_jump(0x50C340, (int)steal_tech);
     write_jump(0x50C4B0, (int)steal_energy);
+    write_jump(0x511480, (int)Console_set_view);
+    write_jump(0x513B90, (int)Console_veh_turn);
+    write_jump(0x513FC0, (int)Console_end_of_turn);
+    write_jump(0x514050, (int)Console_human_turn);
+    write_jump(0x514880, (int)Console_update_data);
+    write_jump(0x523DD0, (int)reset_territory);
     write_jump(0x5247B0, (int)generators);
     write_jump(0x524870, (int)end_of_game);
     write_jump(0x527290, (int)faction_upkeep);
@@ -1017,6 +1027,40 @@ bool patch_setup(Config* cf) {
     write_call(0x59B61A, (int)mod_hex_cost); // Path::find
     write_call(0x59C105, (int)mod_hex_cost); // Path::move
 
+    write_offset(0x59A1B0, (void*)Paths_atexit_dtor); // Paths_dynamic_init
+    write_call(0x4E12DD, (int)Path_init); // Console::editor_clear
+    write_call(0x533FC7, (int)Path_init); // NetDaemon::synch
+    write_call(0x58D5B6, (int)Path_init); // size_of_planet
+    write_call(0x58DD33, (int)Path_init); // multiplayer_init
+    write_call(0x5A98BF, (int)Path_init); // load_daemon
+    write_call(0x5A9D93, (int)Path_init); // load_map_daemon
+    write_call(0x58F2AF, (int)Path_shutdown); // system_close
+    write_call(0x467695, (int)Path_find); // MapWin::dest_line
+    write_call(0x4CB9CF, (int)Path_find); // action_road_to
+    write_call(0x4EC6A7, (int)Path_find); // base_connect
+    write_call(0x4EC925, (int)Path_find); // base_connect
+    write_call(0x53A920, (int)Path_find); // contiguous
+    write_call(0x56C489, (int)Path_find); // enemy_move
+    write_call(0x570A1A, (int)Path_find); // enemy_move
+    write_call(0x59BE66, (int)Path_find); // Path::move
+    write_call(0x5B00B5, (int)Path_find); // time_warp
+    write_call(0x5B0189, (int)Path_find); // time_warp
+    write_call(0x4CB36C, (int)Path_move); // action_go_to
+    write_call(0x517B6D, (int)Path_move); // Console::on_key_click
+    write_call(0x566EBB, (int)Path_move); // alien_move
+    write_call(0x577248, (int)Path_move); // enemy_move
+    write_call(0x579056, (int)Path_move); // enemy_move
+    write_call(0x53A877, (int)Path_territory); // contiguous
+    write_call(0x53A8E6, (int)Path_territory); // contiguous
+    write_call(0x5C2D0F, (int)Path_continents); // world_erosion
+    write_call(0x5C40F7, (int)Path_continents); // world_validate
+    write_call(0x5C5A63, (int)Path_continents); // world_climate
+    write_call(0x4EC9F5, (int)Path_sensors); // base_connect
+    write_call(0x4ECB3E, (int)Path_sensors); // base_connect
+    write_call(0x56BF1B, (int)Path_sensors); // enemy_move
+    write_call(0x573981, (int)Path_sensors); // enemy_move
+    write_call(0x573FA3, (int)Path_sensors); // enemy_move
+
     // Prototypes and combat game mechanics
     write_call(0x4B497C, (int)mod_say_orders); // say_orders2
     write_call(0x4B5C27, (int)mod_say_orders); // StatusWin::draw_active
@@ -1308,29 +1352,6 @@ bool patch_setup(Config* cf) {
     }
 
     /*
-    Fix visual issues where the game sometimes did not update the map properly
-    when recentering it offscreen on native resolution mode.
-    */
-    {
-        write_call(0x4BE697, (int)mod_MapWin_focus); // TutWin::tut_map
-        write_call(0x51094C, (int)mod_MapWin_focus); // Console::focus
-        write_call(0x51096D, (int)mod_MapWin_focus); // Console::focus
-        write_call(0x510C81, (int)mod_MapWin_focus); // sub_510B70
-        write_call(0x51A7B4, (int)mod_MapWin_focus); // Console::on_key_click
-        write_call(0x51B594, (int)mod_MapWin_focus); // Console::on_key_click
-        write_call(0x51C7BC, (int)mod_MapWin_focus); // Console::iface_click
-        write_call(0x522504, (int)mod_MapWin_focus); // alien_fauna
-        write_call(0x5583ED, (int)mod_MapWin_focus); // communicate
-        write_call(0x46E4A1, (int)mod_MapWin_set_center); // MapWin::click
-        write_call(0x46E7CF, (int)mod_MapWin_set_center); // MapWin::click
-        write_call(0x46E7FA, (int)mod_MapWin_set_center); // MapWin::click
-        write_call(0x46E8CA, (int)mod_MapWin_set_center); // MapWin::click
-        write_call(0x518285, (int)mod_MapWin_set_center); // Console::on_key_click
-        write_call(0x51B19F, (int)mod_MapWin_set_center); // Console::on_key_click
-        write_call(0x51C6B4, (int)mod_MapWin_set_center); // Console::iface_click
-    }
-
-    /*
     Fix rendering bug that caused half of the bottom row map tiles to shift
     to the wrong side of screen when zoomed out in MapWin_tile_to_pixel.
     */
@@ -1526,11 +1547,6 @@ bool patch_setup(Config* cf) {
         write_call(0x5082B7, (int)battle_fight_parse_num);
     }
     /* if (cf->long_range_artillery > 0) */ {
-        const byte old_cursor[] = {0x8B,0x0D,0x44,0x97,0x94,0x00,0x51};
-        const byte new_cursor[] = {0x57,0x90,0x90,0x90,0x90,0x90,0x90};
-        write_bytes(0x4D927F, old_cursor, new_cursor, sizeof(new_cursor));
-        write_call(0x4D928D, (int)Console_arty_cursor_on);
-
         const byte old_menu[] = {
             0x8B,0x45,0xF0,0x6A,0x01,0x8D,0x0C,0x40,0x8D,0x14,
             0x88,0x0F,0xBF,0x04,0x95,0x00,0x00,0x00,0x00,0x50,

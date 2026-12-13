@@ -150,6 +150,8 @@ int option_handler(void* user, const char* section, const char* name, const char
         cf->fast_fungus_movement = atoi(value);
     } else if (MATCH("magtube_movement_rate")) {
         cf->magtube_movement_rate = atoi(value);
+    } else if (MATCH("path_find_fix")) {
+        cf->path_find_fix = atoi(value);
     } else if (MATCH("chopper_attack_rate")) {
         cf->chopper_attack_rate = atoi(value);
     } else if (MATCH("base_event_turns")) {

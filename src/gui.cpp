@@ -150,7 +150,7 @@ bool alt_key_down() {
 }
 
 bool win_has_focus() {
-    return GetFocus() == *phWnd;
+    return GetFocus() == *WinHWnd;
 }
 
 int __thiscall Win_is_visible(Win* This) {
@@ -302,7 +302,7 @@ bool do_scroll(double x, double y) {
         MapWin_draw_map(MapWin, 0);
         Win_update_screen(NULL, 0);
         Win_flip(NULL);
-        ValidateRect(*phWnd, NULL);
+        ValidateRect(*WinHWnd, NULL);
     }
     return fScrolled;
 }
@@ -531,7 +531,7 @@ int __cdecl mod_blink_timer() {
             draw_cursor();
             bool mouse_btn_down = GetAsyncKeyState(VK_LBUTTON) < 0;
 
-            if ((int)*phInstance == GetWindowLongA(GetFocus(), GWL_HINSTANCE) && !Win_is_visible(TutWin)) {
+            if ((int)*WinHInstance == GetWindowLongA(GetFocus(), GWL_HINSTANCE) && !Win_is_visible(TutWin)) {
                 if (MapWin->field_23D80 != -1
                 && MapWin->field_23D84 != -1
                 && MapWin->field_23D88 != -1
@@ -584,13 +584,13 @@ LRESULT WINAPI ModWinProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         WINDOWPLACEMENT wp;
         memset(&wp, 0, sizeof(wp));
         wp.length = sizeof(wp);
-        GetWindowPlacement(*phWnd, &wp);
+        GetWindowPlacement(*WinHWnd, &wp);
         wp.flags = 0;
         wp.showCmd = SW_SHOWNORMAL;
         SetRect(&window_rect, 0, 0, conf.window_width, conf.window_height);
         wp.rcNormalPosition = window_rect;
-        SetWindowPlacement(*phWnd, &wp);
-        SetWindowPos(*phWnd, HWND_NOTOPMOST, 0, 0, 0, 0,
+        SetWindowPlacement(*WinHWnd, &wp);
+        SetWindowPos(*WinHWnd, HWND_NOTOPMOST, 0, 0, 0, 0,
             SWP_NOACTIVATE | SWP_NOSIZE | SWP_NOMOVE | SWP_FRAMECHANGED);
 
     } else if (msg == WM_MOUSEWHEEL && win_has_focus()) {
@@ -888,8 +888,8 @@ void __cdecl mod_amovie_project(const char* name)
             CloseHandle(pi.hThread);
         }
     }
-    if (*phWnd) {
-        PostMessage(*phWnd, WM_MOVIEOVER, 0, 0);
+    if (*WinHWnd) {
+        PostMessage(*WinHWnd, WM_MOVIEOVER, 0, 0);
     }
 }
 
@@ -909,130 +909,44 @@ void set_video_mode(bool reset_window)
         dv.dmSize = sizeof(dv);
         ChangeDisplaySettings(&dv, CDS_FULLSCREEN);
     }
-    else if (conf.video_mode == VM_Window && reset_window && *phWnd) {
+    else if (conf.video_mode == VM_Window && reset_window && *WinHWnd) {
         // Restore window layout after movie playback has ended
         restore_video_mode();
-        SetWindowLong(*phWnd, GWL_STYLE, AC_WS_WINDOWED);
-        PostMessage(*phWnd, WM_WINDOWED, 0, 0);
+        SetWindowLong(*WinHWnd, GWL_STYLE, AC_WS_WINDOWED);
+        PostMessage(*WinHWnd, WM_WINDOWED, 0, 0);
     }
 }
 
 void set_minimised(bool minimise)
 {
-    if (conf.minimised != minimise && *phWnd) {
+    if (conf.minimised != minimise && *WinHWnd) {
         conf.minimised = minimise;
         if (minimise) {
             restore_video_mode();
-            ShowWindow(*phWnd, SW_MINIMIZE);
+            ShowWindow(*WinHWnd, SW_MINIMIZE);
         } else {
             set_video_mode(0);
-            ShowWindow(*phWnd, SW_RESTORE);
+            ShowWindow(*WinHWnd, SW_RESTORE);
         }
     }
 }
 
 void set_windowed(bool windowed)
 {
-    if (!conf.playing_movie && *phWnd) {
+    if (!conf.playing_movie && *WinHWnd) {
         if (conf.video_mode == VM_Custom && windowed) {
             conf.video_mode = VM_Window;
             restore_video_mode();
-            SetWindowLong(*phWnd, GWL_STYLE, AC_WS_WINDOWED);
-            PostMessage(*phWnd, WM_WINDOWED, 0, 0);
+            SetWindowLong(*WinHWnd, GWL_STYLE, AC_WS_WINDOWED);
+            PostMessage(*WinHWnd, WM_WINDOWED, 0, 0);
         }
         else if (conf.video_mode == VM_Window && !windowed) {
             conf.video_mode = VM_Custom;
             set_video_mode(0);
-            SetWindowLong(*phWnd, GWL_STYLE, AC_WS_FULLSCREEN);
-            SetWindowPos(*phWnd, HWND_TOPMOST, 0, 0, conf.window_width, conf.window_height,
+            SetWindowLong(*WinHWnd, GWL_STYLE, AC_WS_FULLSCREEN);
+            SetWindowPos(*WinHWnd, HWND_TOPMOST, 0, 0, conf.window_width, conf.window_height,
                          SWP_SHOWWINDOW | SWP_NOSIZE | SWP_NOMOVE | SWP_FRAMECHANGED);
-            ShowWindow(*phWnd, SW_RESTORE);
-        }
-    }
-}
-
-/*
-Render custom debug overlays with original and additional goals.
-*/
-void __thiscall MapWin_gen_overlays(Console* This, int x, int y)
-{
-    Buffer* Canvas = &This->oMainWin.oCanvas;
-    RECT rt;
-    if (*GameState & STATE_OMNISCIENT_VIEW && This->DrawFlags & MAPWIN_DRAW_GOALS)
-    {
-        MapWin_tile_to_pixel(This, x, y, &rt.left, &rt.top);
-        rt.right = rt.left + This->PixelsPerTileX;
-        rt.bottom = rt.top + This->PixelsPerHalfTileY;
-
-        char buf[20] = {};
-        bool found = false;
-        int color = 255;
-        int value = mapdata[{x, y}].overlay;
-
-        for (int faction = 1; faction < MaxPlayerNum && !found; faction++) {
-            Faction& f = Factions[faction];
-            MFaction& m = MFactions[faction];
-            if (!f.base_count) {
-                continue;
-            }
-            for (int i = 0; i < MaxGoalsNum && !found; i++) {
-                Goal& goal = Factions[faction].goals[i];
-                if (goal.x == x && goal.y == y && goal.priority > 0
-                && goal.type != AI_GOAL_UNUSED ) {
-                    found = true;
-                    buf[0] = m.filename[0];
-                    switch (goal.type) {
-                        case AI_GOAL_ATTACK:
-                            buf[1] = 'a';
-                            color = ColorRed;
-                            break;
-                        case AI_GOAL_DEFEND:
-                            buf[1] = 'd';
-                            color = ColorYellow;
-                            break;
-                        case AI_GOAL_SCOUT:
-                            buf[1] = 's';
-                            color = ColorMagenta;
-                            break;
-                        case AI_GOAL_UNK_1:
-                            buf[1] = 'n';
-                            color = ColorBlue;
-                            break;
-                        case AI_GOAL_COLONIZE:
-                            buf[1] = 'c';
-                            color = ColorCyan;
-                            break;
-                        case AI_GOAL_TERRAFORM_LAND:
-                            buf[1] = 'f';
-                            color = ColorGreen;
-                            break;
-                        case AI_GOAL_UNK_4:
-                            buf[1] = '^';
-                            break;
-                        case AI_GOAL_RAISE_LAND:
-                            buf[1] = 'r';
-                            break;
-                        case AI_GOAL_NAVAL_BEACH:
-                        case AI_GOAL_NAVAL_START:
-                        case AI_GOAL_NAVAL_END:
-                            buf[1] = 'n';
-                            break;
-                        default:
-                            buf[1] = (goal.type < Thinker_Goal_ID_First ? '*' : 'g');
-                            break;
-                    }
-                    snprintf(&buf[2], sizeof(buf) - 2, "%d", goal.priority);
-                }
-            }
-        }
-        if (!found && value != 0) {
-            color = (value >= 0 ? ColorWhite : ColorYellow);
-            snprintf(buf, sizeof(buf), "%d", value);
-        }
-        if (found || value) {
-            Buffer_set_text_color(Canvas, color, 0, 1, 1);
-            Buffer_set_font(Canvas, &This->oFont2, 0, 0, 0);
-            Buffer_write_cent_l_7(Canvas, buf, &rt, 20);
+            ShowWindow(*WinHWnd, SW_RESTORE);
         }
     }
 }
@@ -1359,25 +1273,6 @@ void __thiscall ReportWin_draw_ops_color(Buffer* This, int UNUSED(a2), int a3, i
     Buffer_set_text_color(This, color, a3, a4, a5);
 }
 
-int __thiscall mod_MapWin_focus(MapWindow* This, int x, int y)
-{
-    // Return value is non-zero when the map is recentered offscreen
-    if (MapWin_focus(This, x, y)) {
-        This->DrawOnlyCursor = 0;
-        draw_map(1);
-    }
-    return 0;
-}
-
-void __thiscall mod_MapWin_set_center(MapWindow* This, int x, int y, int flag)
-{
-    // Make sure the whole screen is refreshed when clicking on map tiles
-    if (!in_box(x, y, RenderTileBounds)) {
-        This->DrawOnlyCursor = 0;
-    }
-    return MapWin_set_center(This, x, y, flag);
-}
-
 /*
 This is called when ReportWin is closing and is used to refresh base labels
 on any bases where workers have been adjusted from the base list window.
@@ -1493,18 +1388,6 @@ int __cdecl mod_design_new_veh(int faction_id, int unit_id) {
         }
     }
     return DesignWin_exec(DesignWin, faction_id, unit_id);
-}
-
-int __cdecl MapWin_right_menu_arty(int veh_id, int x, int y)
-{
-    VEH* veh = &Vehs[veh_id];
-    return map_range(veh->x, veh->y, x, y) <= arty_range(veh->unit_id);
-}
-
-void __thiscall Console_arty_cursor_on(Console* This, int cursor_type, int veh_id)
-{
-    int veh_range = arty_range(Vehs[veh_id].unit_id);
-    Console_cursor_on_2(This, cursor_type, veh_range);
 }
 
 

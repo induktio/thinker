@@ -585,7 +585,7 @@ void __cdecl action_road_to(net_int_t veh_id) {
         }
         return;
     }
-    int path_flags = has_tech(Rules->tech_preq_build_road_fungus, faction_id) ? 0 : 16;
+    int path_flags = has_tech(Rules->tech_preq_build_road_fungus, faction_id) ? 0 : PATH_FUNGUS_COST;
     int dir = Path_find(Paths, x, y, dest_x, dest_y, 0, -1, path_flags, -1);
     if (dir >= 0 && dir < 8) {
         if (!*MultiplayerActive || *ControlTurnC) {

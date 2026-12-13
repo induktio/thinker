@@ -1758,7 +1758,7 @@ void __cdecl alien_fauna() {
                             || (*BaseFindDist > 3 && whose_territory(player_id, tx, ty, 0, 0) != player_id)) {
                                 draw_tiles(tx, ty, 2);
                             } else {
-                                if (!mod_MapWin_focus(MapWinPtr[0], tx, ty)) {
+                                if (!MapWin_focus(MapWinPtr[0], tx, ty)) {
                                     draw_tiles(tx, ty, 2);
                                 }
                                 parse_says(0, Bases[base_id].name, -1, -1);
@@ -1971,7 +1971,7 @@ void __cdecl alien_fauna() {
             }
         }
         if (show_popup) {
-            if (!mod_MapWin_focus(MapWinPtr[0], base->x, base->y)) {
+            if (!MapWin_focus(MapWinPtr[0], base->x, base->y)) {
                 draw_tiles(base->x, base->y, 2);
             }
             parse_says(0, base->name, -1, -1);

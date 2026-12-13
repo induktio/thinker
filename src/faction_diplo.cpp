@@ -3492,7 +3492,7 @@ TALK_GREET:
     if (!has_treaty(faction_id_2, faction_id, DIPLO_TREATY|DIPLO_PACT)
     && territory(faction_id_2, faction_id, 0, &base_id, 0)) {
         spot_base(base_id, faction_id);
-        mod_MapWin_focus(MapWinPtr[0], Bases[base_id].x, Bases[base_id].y);
+        MapWin_focus(MapWinPtr[0], Bases[base_id].x, Bases[base_id].y);
         parse_says(1, get_adjective(faction_id_2), -1, -1);
         X_dialog("TERRITORY", faction_id_2);
         mention_prototypes(faction_id, faction_id_2);

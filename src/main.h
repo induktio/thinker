@@ -204,6 +204,7 @@ struct Config {
     int magtube_movement_rate = 0;
     int road_movement_rate = 1; // internal variable
     int max_movement_rate = 255; // internal variable
+    int path_find_fix = 1; // unlisted option
     int chopper_attack_rate = 1;
     int base_event_turns = 10;
     int base_psych = 1;
@@ -368,9 +369,11 @@ struct AIPlans {
 #include "net.h"
 #include "map.h"
 #include "mapgen.h"
+#include "mapwin.h"
 #include "monument.h"
 #include "probe.h"
 #include "path.h"
+#include "pathutil.h"
 #include "plan.h"
 #include "goal.h"
 #include "move.h"

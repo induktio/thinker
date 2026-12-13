@@ -250,6 +250,11 @@ struct Wave : Sound {
 
 struct Effect : Wave {};
 
+struct FX {
+    Effect effects[97];
+    int field_28EC;
+};
+
 struct PaletteInternal {
     int field_0;
     Time* ptrTime;
@@ -297,25 +302,91 @@ struct CavVecFlt {
     float z;
 };
 
-struct CavVecInt {
-    int x;
-    int y;
-    int z;
-};
-
 struct CaviarItem {
     int field_0;
+    void* vox_data;
+};
+
+struct CaviarForm {
+    uint8_t* flags;
+    CavVecFlt* position;
+    CavMatFlt* matrix;
+};
+
+struct CaviarPart {
+    int field_0;
+    void* field_4;
+    void* field_8;
+};
+
+struct CaviarModel {
+    int field_0;
     int field_4;
+    int field_8;
+    void* field_C;
+    void* field_10;
+    uint8_t* color_data;
+    void* field_18;
+    void* field_1C;
+    int frame_count;
+    int part_count;
+    void** field_28;
+    CaviarItem* voxel_items;
+    CaviarForm* voxel_forms;
+    CaviarPart* field_34;
+    int field_38;
+    int field_3C;
+    int field_40;
 };
 
 struct CaviarData {
     int field_0;
     int field_4;
-    int field_8;
+    CaviarModel* model;
+};
+
+struct CaviarTarget {
+    void* color_bits;
+    void* depth_bits;
+    void* shadow_bits;
+    int width;
+    int height;
+    int color_pitch;
+    int depth_pitch;
+    int shadow_pitch;
+    uint8_t pixel_size;
+    uint8_t pad_21[3];
+};
+
+struct CaviarScene {
+    int flags;
+    CaviarTarget* target;
+    RECT object_rect;
+    int object_width;
+    int object_height;
+    RECT shadow_rect;
+    int shadow_width;
+    int shadow_height;
+    RECT clip_rect;
+    int clip_width;
+    int clip_height;
+    uint8_t* color_table;
+    uint8_t* shadow_table;
+    void (__cdecl *cb_object_start)(CaviarScene*, int, CavVecFlt*, CavMatFlt*, RECT*, CavVecFlt*);
+    void (__cdecl *cb_object_end)(CaviarScene*, int);
+    void** row_ptr_table;
+    int* row_ofs_table;
+    uint8_t field_68;
+    uint8_t pad_69[3];
+    void (__cdecl *cb_scene_object)(int, int, int, int, void*, int);
+    void (__cdecl *cb_scene_object_clip)(int, int, int, RECT*, int, void*, int);
+    void (__cdecl *cb_scene_shadow)(int, int, int, void*, int);
+    void (__cdecl *cb_scene_shadow_clip)(int, int, RECT*, int, void*, int);
+    void (__cdecl *cb_scene_setup)();
 };
 
 struct Caviar {
-    int field_0;
+    float field_0;
     int caviar_flags;
     int field_8;
     int field_C;
@@ -324,40 +395,35 @@ struct Caviar {
     int field_18;
     int prev_object_count;
     int render_pending;
-    void* object_data_ptr;
-    void* object_item_ptr;
+    CaviarForm* object_data_ptr;
+    CaviarItem* object_item_ptr;
     CavVecFlt scene_position;
     CavMatFlt scene_matrix;
     float scene_scale;
     CavVecFlt light_vector;
     CavVecFlt shadow_vector;
-    int field_78;
-    int field_7C;
-    int field_80;
-    int field_84;
-    int field_88;
-    int field_8C;
-    int field_90;
-    int field_94;
-    int field_98;
-    int field_9C;
-    int field_A0;
+    float shadow_plane_z;
+    CavVecFlt view_offset;
+    float screen_offset_x;
+    float screen_offset_y;
+    float view_scale;
+    float shadow_offset_x;
+    float shadow_offset_y;
+    float shadow_scale_x;
+    float shadow_scale_y;
     uint8_t shadow_enabled;
-    CavVecInt camera_position;
+    CavVecFlt camera_position;
     CavMatFlt camera_matrix;
     float zoom_scale;
     float world_vals[5];
-    float src_x0;
-    float src_y0;
-    float src_x1;
-    float src_y1;
-    float view_x;
-    float view_y;
+    RECT src_rect;
+    int view_width;
+    int view_height;
     uint8_t padding[3];
     float view_dist;
     CaviarItem object_item[200];
-    CaviarData object_data[200];
-    int object_shade[200];
+    CaviarForm object_data[200];
+    uint8_t* object_color[200];
     uint32_t object_count;
 };
 
@@ -2922,7 +2988,15 @@ static_assert(sizeof(Font) == 0x28, "");
 static_assert(sizeof(FontQueue) == 0xA0, "");
 static_assert(sizeof(Sound) == 0x54, "");
 static_assert(sizeof(Effect) == 0x6C, "");
+static_assert(sizeof(FX) == 0x28F0, "");
 static_assert(sizeof(Palette) == 0x454, "");
+static_assert(sizeof(CaviarItem) == 0x8, "");
+static_assert(sizeof(CaviarForm) == 0xC, "");
+static_assert(sizeof(CaviarData) == 0xC, "");
+static_assert(sizeof(CaviarPart) == 0xC, "");
+static_assert(sizeof(CaviarModel) == 0x44, "");
+static_assert(sizeof(CaviarTarget) == 0x24, "");
+static_assert(sizeof(CaviarScene) == 0x80, "");
 static_assert(sizeof(Caviar) == 0x13D0, "");
 static_assert(sizeof(Buffer) == 0x588, "");
 static_assert(sizeof(Sprite) == 0x2C, "");
@@ -2993,8 +3067,12 @@ static_assert(sizeof(WorldWindow) == 0x239AC, "");
 static_assert(sizeof(AlphaNet) == 0x14A0, "");
 static_assert(sizeof(NetDaemon) == 0x1BE8, "");
 static_assert(sizeof(MultiDebug) == 0xA68, "");
+static_assert(offsetof(CaviarModel, voxel_forms) == 0x30, "");
+static_assert(offsetof(CaviarScene, cb_object_start) == 0x58, "");
+static_assert(offsetof(Caviar, camera_position) == 0xA5, "");
 static_assert(offsetof(Caviar, object_item) == 0x10C, "");
 static_assert(offsetof(Caviar, object_data) == 0x74C, "");
+static_assert(offsetof(Caviar, object_color) == 0x10AC, "");
 static_assert(offsetof(Dialogs, field_B9C) == 0xB9C, "");
 static_assert(offsetof(BasePop, sprite_icon) == 0x2144, "");
 static_assert(offsetof(BasePop, field_3100) == 0x3100, "");
