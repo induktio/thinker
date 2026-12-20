@@ -94,7 +94,7 @@ void __thiscall MapWin_gen_overlays(Console* This, int x, int y) {
 
 void __thiscall MapWin_set_center(MapWindow* This, int x, int y, int flag) {
     // Fix visual issues where the game sometimes did not update the map properly
-    // when recentering it offscreen on native resolution mode.
+    // leaving blank areas visible when recentering it offscreen.
     if (conf.render_high_detail && !in_box(x, y, RenderTileBounds)) {
         This->DrawOnlyCursor = 0;
     }

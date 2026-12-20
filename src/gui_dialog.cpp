@@ -2,6 +2,16 @@
 #include "gui_dialog.h"
 
 
+void __thiscall PopMenu_ctor(PopMenu* This) {
+    // replace unlisted inlined function
+    Popup_ctor(This);
+    PullDown_ctor(&This->pulldown);
+    This->vtable = (void*)0x66A8A8;
+    This->oCanvas.vtable = (void*)0x66A8A0;
+    This->pulldown.vtable = (void*)0x66A738;
+    This->pulldown.oCanvas.vtable = (void*)0x66A730;
+}
+
 void __thiscall Popup_init_icon(Popup* This, const char* filename, int* px, int* py) {
     if (!Buffer_get_pcx_dimensions(filename, px, py)) {
         if (!Sprite_init(&This->sprite, filename, *px, *py)) {

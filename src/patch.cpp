@@ -17,7 +17,7 @@ int __thiscall NetWin_random_get(void*, int low, int high) {
     int val = 0; // Multiplayer random factions
     for (int i = 0; i < 1000; i++) {
         val = random_get(low, high);
-        if (!((1 << val) & conf.skip_random_factions)) {
+        if (!((uint64_t{1} << val) & conf.skip_random_factions)) {
             break;
         }
     }
@@ -332,14 +332,32 @@ static void init_video_config(Config* cf) {
     }
 }
 
+/*
+Must run before any window exists and before the first GetSystemMetrics call.
+SetProcessDPIAware is resolved at runtime so that it does not become an import dependency.
+*/
+static void enable_dpi_aware() {
+    typedef BOOL (WINAPI *FSetProcessDPIAware)();
+    if (!GetPrivateProfileIntA(GameAppName, "DPIAware", 1, GameIniFile)) {
+        return;
+    }
+    HMODULE user32 = GetModuleHandleA("user32.dll");
+    FSetProcessDPIAware set_aware = user32
+        ? (FSetProcessDPIAware)(void*)GetProcAddress(user32, "SetProcessDPIAware") : NULL;
+    if (set_aware) {
+        set_aware();
+    }
+}
+
 bool patch_setup(Config* cf) {
     DWORD attrs;
     DWORD oldattrs;
     cf->reduced_mode = strcmp((const char*)0x668165, "prax") == 0;
 
     if (cf->smooth_scrolling && cf->reduced_mode) {
-        cf->smooth_scrolling = 0; // Feature not supported
+        cf->smooth_scrolling = 0; // Feature not supported while PRACX is running
     }
+    enable_dpi_aware();
     init_video_config(cf);
     debug("patch_setup screen: %dx%d window: %dx%d\n",
         cf->screen_width, cf->screen_height, cf->window_width, cf->window_height);
@@ -352,6 +370,14 @@ bool patch_setup(Config* cf) {
     *(int32_t*)GetSystemMetricsImport = (int32_t)ModGetSystemMetrics;
 
     if (!VirtualProtect(AC_IMPORT_BASE, AC_IMPORT_LEN, oldattrs, &attrs)) {
+        return false;
+    }
+
+    if (!VirtualProtect(BaseWinIfaceVtbl, sizeof(void*), PAGE_READWRITE, &oldattrs)) {
+        return false;
+    }
+    write_word((int32_t)&BaseWinIfaceVtbl[0], 0x41DAD0, (int32_t)BaseWin_on_status);
+    if (!VirtualProtect(BaseWinIfaceVtbl, sizeof(void*), oldattrs, &attrs)) {
         return false;
     }
 
@@ -409,6 +435,8 @@ bool patch_setup(Config* cf) {
     write_jump(0x46B310, (int)MapWin_focus);
     write_jump(0x476A50, (int)monument);
     write_jump(0x476B30, (int)clear_monuments);
+    write_jump(0x4887A0, (int)PickWin_init);
+    write_jump(0x489BA0, (int)PickWin_on_button_clicked);
     write_jump(0x4A0260, (int)sat_attack);
     write_jump(0x4C9420, (int)terraform_cost);
     write_jump(0x4C96E0, (int)action_build);
@@ -767,6 +795,9 @@ bool patch_setup(Config* cf) {
     write_call(0x4459C1, (int)load_music_strcmpi);
     write_call(0x445A2F, (int)load_music_strcmpi);
     write_call(0x445AB2, (int)load_music_strcmpi);
+    write_call(0x483F7F, (int)NewTechWin_add_fixup); // NewTechWin::on_group_clicked
+    write_call(0x484447, (int)NewTechWin_tech_info); // NewTechWin::exec
+    write_call(0x48454D, (int)NewTechWin_add_fixup); // NewTechWin::exec
     write_call(0x498720, (int)ReportWin_close_handler);
     write_call(0x408DBD, (int)BaseWin_draw_psych_strcat);
     write_call(0x40F8F8, (int)BaseWin_draw_farm_set_font);
@@ -1226,19 +1257,22 @@ bool patch_setup(Config* cf) {
     write_call(0x627C90, (int)mod_BasePop_start); // pop_ask_number
 
     if (!cf->reduced_mode) {
-        write_call(0x62D3EC, (int)mod_Win_init_class);
+        write_call(0x62D3EC, (int)mod_Win_init_class); // jackal_init_real
+        if (cf->smooth_scrolling || cf->render_high_detail) {
+            write_call(0x46AB81, (int)mod_gen_map); // MapWin::draw_map
+            write_call(0x46ABD1, (int)mod_gen_map); // MapWin::draw_map
+            write_call(0x46AC56, (int)mod_gen_map); // MapWin::draw_map
+            write_call(0x46ACC5, (int)mod_gen_map); // MapWin::draw_map
+        }
+
     }
     if (cf->smooth_scrolling) {
-        write_offset(0x50F3DC, (void*)mod_blink_timer);
-        write_call(0x46AB81, (int)mod_gen_map);
-        write_call(0x46ABD1, (int)mod_gen_map);
-        write_call(0x46AC56, (int)mod_gen_map);
-        write_call(0x46ACC5, (int)mod_gen_map);
-        write_call(0x46A5A9, (int)mod_calc_dim);
-        write_call(0x48B6C2, (int)mod_calc_dim);
-        write_call(0x48B893, (int)mod_calc_dim);
-        write_call(0x48B91F, (int)mod_calc_dim);
-        write_call(0x48BA15, (int)mod_calc_dim);
+        write_offset(0x50F3DC, (void*)mod_blink_timer); // start_timers
+        write_call(0x46A5A9, (int)mod_calc_dim); // MapWin::draw_map
+        write_call(0x48B6C2, (int)mod_calc_dim); // PlanWin::opticenter
+        write_call(0x48B893, (int)mod_calc_dim); // PlanWin::opticenter
+        write_call(0x48B91F, (int)mod_calc_dim); // PlanWin::monocenter
+        write_call(0x48BA15, (int)mod_calc_dim); // PlanWin::monocenter
     }
     if (cf->autosave_interval > 0) {
         write_jump(0x5ABD20, (int)mod_auto_save);
@@ -1266,6 +1300,13 @@ bool patch_setup(Config* cf) {
     write_byte(0x4E3222, 9, NetVersion); // AlphaNet::setup
     write_byte(0x52AA5C, 9, NetVersion); // control_game
     write_byte(0x627C8B, 9, 11); // pop_ask_number maximum length
+
+    /*
+    Limit custom factions in NetWin::setup_faction_data to 5 (19 total) so
+    send_faction_data stays within the 0x2000-byte packet limit in Net::send.
+    */
+    write_byte(0x4820C0, 10, 5);
+    write_word(0x4820C6, 10, 5);
 
     /*
     Hide unnecessary region_base_plan display next to base names in debug mode.

@@ -414,7 +414,7 @@ void check_scroll() {
     flushlog();
 }
 
-int __thiscall mod_gen_map(Console* This, int faction_id, int units_only) {
+void __thiscall mod_gen_map(Console* This, int faction_id, int units_only) {
     if (This == MapWin) {
         // Save these values to restore them later
         int MapPixelLeft = This->MapPixelLeft;
@@ -425,32 +425,43 @@ int __thiscall mod_gen_map(Console* This, int faction_id, int units_only) {
         int TileDistOddY = This->TileDistOddY;
         int TileDistEvenX = This->TileDistEvenX;
         int TileDistEvenY = This->TileDistEvenY;
-        // These are just aliased to save typing and are not modified
-        int mx = *MapAreaX;
-        int my = *MapAreaY;
+        int CursorClipA = This->rcCursorClipA.bottom;
+        int CursorClipB = This->rcCursorClipB.bottom;
 
-        if (TileDistOddX + TileDistEvenX < mx && !map_is_flat()) {
+        if (conf.smooth_scrolling && TileDistOddX + TileDistEvenX < *MapAreaX && !map_is_flat()) {
             if (MapPixelLeft > 0) {
                 This->MapPixelLeft -= This->PixelsPerTileX;
                 This->MapTileLeft -= 2;
                 This->TileDistEvenX++;
                 This->TileDistOddX++;
                 if (This->MapTileLeft < 0)
-                    This->MapTileLeft += mx;
+                    This->MapTileLeft += *MapAreaX;
             } else if (MapPixelLeft < 0 ) {
                 This->TileDistEvenX++;
                 This->TileDistOddX++;
             }
         }
-        if (TileDistOddY + TileDistEvenY < my) {
-            if (MapPixelTop > 0) {
+        if (TileDistOddY + TileDistEvenY < *MapAreaY) {
+            if (conf.smooth_scrolling && MapPixelTop > 0) {
                 This->MapPixelTop -= This->PixelsPerTileY;
                 This->MapTileTop -= 2;
                 This->TileDistEvenY++;
                 This->TileDistOddY++;
-            } else if (MapPixelTop < 0) {
-                This->TileDistEvenY++;
-                This->TileDistOddY++;
+            }
+            // Fix: expand bottom tile rows and incremental clip bounds to prevent
+            // elevated terrain clipping and displaying blank areas
+            if (conf.render_high_detail || (conf.smooth_scrolling && MapPixelTop < 0)) {
+                const int pad_y = 2;
+                This->TileDistEvenY += pad_y;
+                This->TileDistOddY += pad_y;
+                if (This->DrawOnlyCursor) {
+                    if (This->rcCursorClipA.top < This->rcCursorClipA.bottom) {
+                        This->rcCursorClipA.bottom += 2 * pad_y;
+                    }
+                    if (This->rcCursorClipB.top < This->rcCursorClipB.bottom) {
+                        This->rcCursorClipB.bottom += 2 * pad_y;
+                    }
+                }
             }
         }
         MapWin_gen_map(This, faction_id, units_only);
@@ -463,13 +474,14 @@ int __thiscall mod_gen_map(Console* This, int faction_id, int units_only) {
         This->TileDistOddY = TileDistOddY;
         This->TileDistEvenX = TileDistEvenX;
         This->TileDistEvenY = TileDistEvenY;
+        This->rcCursorClipA.bottom = CursorClipA;
+        This->rcCursorClipB.bottom = CursorClipB;
     } else {
         MapWin_gen_map(This, faction_id, units_only);
     }
-    return 0;
 }
 
-int __thiscall mod_calc_dim(Console* This) {
+void __thiscall mod_calc_dim(Console* This) {
     static POINT ptOldTile = {-1, -1};
     POINT ptOldCenter;
     POINT ptNewCenter;
@@ -508,7 +520,6 @@ int __thiscall mod_calc_dim(Console* This) {
     } else {
         MapWin_calculate_dimensions(This);
     }
-    return 0;
 }
 
 int __cdecl mod_blink_timer() {
@@ -548,8 +559,7 @@ int __cdecl mod_blink_timer() {
     return 0;
 }
 
-LRESULT WINAPI ModWinProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
+LRESULT WINAPI ModWinProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     const bool debug_cmd = DEBUG && !*GameHalted && msg == WM_CHAR;
     const bool is_editor = !*GameHalted
         && *GameState & STATE_SCENARIO_EDITOR && *GameState & STATE_OMNISCIENT_VIEW;
@@ -837,15 +847,13 @@ LRESULT WINAPI ModWinProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-int __cdecl mod_Win_init_class(const char* lpWindowName)
-{
+int __cdecl mod_Win_init_class(const char* lpWindowName) {
     int value = Win_init_class(lpWindowName);
     set_video_mode(0);
     return value;
 }
 
-void __cdecl amovie_project(int movie_id)
-{
+void __cdecl amovie_project(int movie_id) {
     if (!text_open(conf.smac_only ? MovlistFile : ExpMovlistFile, "PROJECTS")) {
         text_get();
         while (movie_id > 0) {
@@ -856,8 +864,7 @@ void __cdecl amovie_project(int movie_id)
     }
 }
 
-void __cdecl mod_amovie_project(const char* name)
-{
+void __cdecl mod_amovie_project(const char* name) {
     if (!strlen(name) || !conf.video_player) {
         return;
     } else if (conf.video_player == 1) {
@@ -893,13 +900,11 @@ void __cdecl mod_amovie_project(const char* name)
     }
 }
 
-void restore_video_mode()
-{
+void restore_video_mode() {
     ChangeDisplaySettings(NULL, 0);
 }
 
-void set_video_mode(bool reset_window)
-{
+void set_video_mode(bool reset_window) {
     if (conf.video_mode != VM_Window
     && (conf.window_width != conf.screen_width || conf.window_height != conf.screen_height)) {
         DEVMODE dv = {};
@@ -917,8 +922,7 @@ void set_video_mode(bool reset_window)
     }
 }
 
-void set_minimised(bool minimise)
-{
+void set_minimised(bool minimise) {
     if (conf.minimised != minimise && *WinHWnd) {
         conf.minimised = minimise;
         if (minimise) {
@@ -931,8 +935,7 @@ void set_minimised(bool minimise)
     }
 }
 
-void set_windowed(bool windowed)
-{
+void set_windowed(bool windowed) {
     if (!conf.playing_movie && *WinHWnd) {
         if (conf.video_mode == VM_Custom && windowed) {
             conf.video_mode = VM_Window;
@@ -951,8 +954,7 @@ void set_windowed(bool windowed)
     }
 }
 
-void __cdecl mod_turn_timer()
-{
+void __cdecl mod_turn_timer() {
     /*
     Timer calls this function every 500ms.
     Used for multiplayer related screen updates in turn_timer().
@@ -975,13 +977,11 @@ void __cdecl mod_turn_timer()
     }
 }
 
-void popup_homepage()
-{
+void popup_homepage() {
     ShellExecute(NULL, "open", "https://github.com/induktio/thinker", NULL, NULL, SW_SHOWNORMAL);
 }
 
-void show_mod_stats()
-{
+void show_mod_stats() {
     int total_pop = 0,
         total_minerals = 0,
         total_energy = 0,
@@ -1027,8 +1027,7 @@ void show_mod_stats()
     popp("modmenu", "STATS", 0, "markbm_sm.pcx", 0);
 }
 
-int show_mod_config()
-{
+int show_mod_config() {
     enum {
         MapGen = 1,
         MapContinents = 2,
@@ -1117,8 +1116,7 @@ int show_mod_config()
     return 0;
 }
 
-int show_mod_menu()
-{
+int show_mod_menu() {
     parse_says(0, MOD_VERSION, -1, -1);
     parse_says(1, MOD_DATE, -1, -1);
 
@@ -1156,19 +1154,18 @@ int show_mod_menu()
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-int __thiscall SetupWin_buffer_draw(Buffer* src, Buffer* dst, int a3, int a4, int a5, int a6, int a7)
-{
-    if (conf.window_width >= 1024) {
+int __thiscall SetupWin_buffer_draw(Buffer* src, Buffer* dst, int a3, int a4, int a5, int a6, int a7) {
+    if (*ScreenWidth >= 1024) {
         const int moon_positions[][4] = {
             {8, 287, 132, 132},
             {221, 0, 80, 51},
             {348, 94, 55, 57},
         };
         for (auto& p : moon_positions) {
-            int x = conf.window_width  * p[0] / 1024;
-            int y = conf.window_height * p[1] / 768;
-            int w = conf.window_width  * p[2] / 1024;
-            int h = conf.window_height * p[3] / 768;
+            int x = *ScreenWidth * p[0] / 1024;
+            int y = *ScreenHeight * p[1] / 768;
+            int w = *ScreenWidth * p[2] / 1024;
+            int h = *ScreenHeight * p[3] / 768;
             Buffer_copy_3(src, dst, p[0], p[1], p[2], p[3], x, y, w, h);
         }
         return 0;
@@ -1178,33 +1175,30 @@ int __thiscall SetupWin_buffer_draw(Buffer* src, Buffer* dst, int a3, int a4, in
 }
 
 int __thiscall SetupWin_buffer_copy(Buffer* src, Buffer* dst,
-int xSrc, int ySrc, int xDst, int yDst, int wSrc, int hSrc)
-{
-    if (conf.window_width >= 1024) {
-        int wDst = conf.window_width * wSrc / 1024;
+int xSrc, int ySrc, int xDst, int yDst, int wSrc, int hSrc) {
+    if (*ScreenWidth >= 1024) {
+        int wDst = *ScreenWidth * wSrc / 1024;
         return Buffer_copy_3(src, dst, xSrc, ySrc, wSrc, hSrc,
-            conf.window_width - wDst, yDst, wDst, conf.window_height);
+            *ScreenWidth - wDst, yDst, wDst, *ScreenHeight);
     } else {
         return Buffer_copy_4(src, dst, xSrc, ySrc, xDst, yDst, wSrc, hSrc);
     }
 }
 
-int __thiscall SetupWin_soft_update3(GraphicWin* This, int a2, int a3, int a4, int a5)
-{
+int __thiscall SetupWin_soft_update3(GraphicWin* This, int a2, int a3, int a4, int a5) {
     // Update whole screen instead of partial regions
     return GraphicWin_soft_update_2(This);
 }
 
-int __thiscall window_scale_load_pcx(Buffer* This, char* filename, Palette* a3, int a4, int a5)
-{
+int __thiscall window_scale_load_pcx(Buffer* This, char* filename, Palette* a3, int a4, int a5) {
     int value;
-    if (conf.window_width >= 1024) {
+    if (*ScreenWidth >= 1024) {
         Buffer image;
         Buffer_ctor(&image);
         value = Buffer_load_pcx(&image, filename, a3, a4, a5);
-        Buffer_resize(This, conf.window_width, conf.window_height);
+        Buffer_resize(This, *ScreenWidth, *ScreenHeight);
         Buffer_copy_3(&image, This, 0, 0, image.clipRect.right, image.clipRect.bottom,
-            0, 0, conf.window_width, conf.window_height);
+            0, 0, *ScreenWidth, *ScreenHeight);
         Buffer_dtor(&image);
     } else {
         value = Buffer_load_pcx(This, filename, a3, a4, a5);
@@ -1215,20 +1209,19 @@ int __thiscall window_scale_load_pcx(Buffer* This, char* filename, Palette* a3, 
             MOD_VERSION, " / ", MOD_DATE, (conf.smac_only ? " / SMAC" : ""));
         Buffer_set_text_color(This, ColorProdName, 0, 1, 1);
         Buffer_set_font(This, &MapWin->oFont1, 0, 0, 0);
-        Buffer_write_l_3(This, buf, 20, conf.window_height-32, 100);
+        Buffer_write_l_3(This, buf, 20, *ScreenHeight - 32, 100);
     }
     return value;
 }
 
 int __thiscall Credits_GraphicWin_init(
-GraphicWin* This, int a2, int a3, int a4, int a5, char* a6, int a7, Win* a8, Menu* a9, BorderSizing* a10)
-{
-    if (conf.window_width >= 1024) {
+GraphicWin* This, int a2, int a3, int a4, int a5, char* a6, int a7, Win* a8, Menu* a9, BorderSizing* a10) {
+    if (*ScreenWidth >= 1024) {
         return GraphicWin_init(This,
-            a2 * conf.window_width / 1024,
-            a3 * conf.window_height / 768,
-            a4 * conf.window_width / 1024,
-            a5 * conf.window_height / 768,
+            a2 * (*ScreenWidth) / 1024,
+            a3 * (*ScreenHeight) / 768,
+            a4 * (*ScreenWidth) / 1024,
+            a5 * (*ScreenHeight) / 768,
             a6, a7, a8, a9, a10);
     } else {
         return GraphicWin_init(This, a2, a3, a4, a5, a6, a7, a8, a9, a10);
@@ -1237,8 +1230,33 @@ GraphicWin* This, int a2, int a3, int a4, int a5, char* a6, int a7, Win* a8, Men
 
 #pragma GCC diagnostic pop
 
-void __cdecl ReportWin_draw_ops_strcat(char* dst, char* UNUSED(src))
-{
+static void stringbox_scroll_top(StringBox* box) {
+    Scroll* bar = &box->scroll;
+    if (bar->winstate & WIN_ST_VISIBLE) {
+        Scroll_set_pos(bar, 0);
+        box->top_line = bar->position;
+        GraphicWin_redraw(box);
+    }
+}
+
+/*
+Reset NewTechWin quote and description StringBox scrollbars to the first line
+instead of leaving them scrolled to the text end.
+*/
+int __thiscall NewTechWin_add_fixup(StringBox* This) {
+    int result = StringBox_add_fixup(This);
+    stringbox_scroll_top(This);
+    return result;
+}
+
+void __cdecl NewTechWin_tech_info(void (__cdecl* callback)(char*), int tech_id, int faction_id, int index) {
+    help_tech_info(callback, tech_id, faction_id, index);
+    if (index >= 0 && index < 4) {
+        stringbox_scroll_top(&NewTechWin->stringBoxes[index]);
+    }
+}
+
+void __cdecl ReportWin_draw_ops_strcat(char* dst, char* UNUSED(src)) {
     BASE* base = *CurrentBase;
     uint32_t gov = base->governor_flags;
     size_t len = 0;
@@ -1265,8 +1283,7 @@ void __cdecl ReportWin_draw_ops_strcat(char* dst, char* UNUSED(src))
     }
 }
 
-void __thiscall ReportWin_draw_ops_color(Buffer* This, int UNUSED(a2), int a3, int a4, int a5)
-{
+void __thiscall ReportWin_draw_ops_color(Buffer* This, int UNUSED(a2), int a3, int a4, int a5) {
     BASE* base = *CurrentBase;
     int color = (base->mineral_surplus < 0 || base->nutrient_surplus < 0
         ? ColorRed : ColorMediumBlue);
@@ -1277,8 +1294,7 @@ void __thiscall ReportWin_draw_ops_color(Buffer* This, int UNUSED(a2), int a3, i
 This is called when ReportWin is closing and is used to refresh base labels
 on any bases where workers have been adjusted from the base list window.
 */
-void __thiscall ReportWin_close_handler(SubInterface* This)
-{
+void __thiscall ReportWin_close_handler(SubInterface* This) {
     SubInterface_release_iface_mode(This);
     draw_map(1);
 }
@@ -1287,8 +1303,7 @@ void __thiscall ReportWin_close_handler(SubInterface* This)
 Fix foreign base names being visible in unexplored tiles when issuing move to or patrol
 orders to the tiles. This version adds visibility checks for all base tiles.
 */
-void __cdecl say_loc(char* dest, int x, int y, int a4, int a5, int a6)
-{
+void __cdecl say_loc(char* dest, int x, int y, int a4, int a5, int a6) {
     int base_id = -1;
     MAP* sq;
     if ((sq = mapsq(x, y)) && sq->is_base()
@@ -1336,15 +1351,13 @@ static char netmsg_label[StrBufLen] = {};
 static char netmsg_item0[StrBufLen] = {};
 static char netmsg_item1[StrBufLen] = {};
 
-void __cdecl reset_netmsg_status()
-{
+void __cdecl reset_netmsg_status() {
     netmsg_label[0] = '\0';
     netmsg_item0[0] = '\0';
     netmsg_item1[0] = '\0';
 }
 
-int __thiscall mod_NetMsg_pop(NetMessage* This, const char* label, int delay, int a4, const char* filename)
-{
+int __thiscall mod_NetMsg_pop(NetMessage* This, const char* label, int delay, int a4, const char* filename) {
     if (!conf.foreign_treaty_popup) {
         return NetMsg_pop(This, label, delay, a4, filename);
     }
@@ -1364,8 +1377,7 @@ int __thiscall mod_NetMsg_pop(NetMessage* This, const char* label, int delay, in
 }
 
 int __thiscall mod_BasePop_start(
-BasePop* This, const char* filename, const char* label, int a4, char* a5, int a6, GraphicWin* a7)
-{
+BasePop* This, const char* filename, const char* label, int a4, char* a5, int a6, GraphicWin* a7) {
     if (movedlabels.count(label)) {
         return BasePop_start(This, "modmenu", label, a4, a5, a6, a7);
     }

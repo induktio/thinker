@@ -65,8 +65,8 @@ void set_windowed(bool windowed);
 int show_mod_menu();
 int __cdecl mod_blink_timer();
 void __cdecl mod_turn_timer();
-int __thiscall mod_calc_dim(Console* This);
-int __thiscall mod_gen_map(Console* This, int faction_id, int units_only);
+void __thiscall mod_calc_dim(Console* This);
+void __thiscall mod_gen_map(Console* This, int faction_id, int units_only);
 int __thiscall SetupWin_buffer_draw(Buffer* src, Buffer* dst, int a3, int a4, int a5, int a6, int a7);
 int __thiscall SetupWin_buffer_copy(
     Buffer* src, Buffer* dst, int xSrc, int ySrc, int xDst, int yDst, int wSrc, int hSrc);
@@ -74,6 +74,8 @@ int __thiscall SetupWin_soft_update3(GraphicWin* This, int a2, int a3, int a4, i
 int __thiscall window_scale_load_pcx(Buffer* This, char* filename, Palette* a3, int a4, int a5);
 int __thiscall Credits_GraphicWin_init(
     GraphicWin* This, int a2, int a3, int a4, int a5, char* a6, int a7, Win* a8, Menu* a9, BorderSizing* a10);
+int __thiscall NewTechWin_add_fixup(StringBox* This);
+void __cdecl NewTechWin_tech_info(void (__cdecl* callback)(char*), int tech_id, int faction_id, int index);
 void __cdecl ReportWin_draw_ops_strcat(char* dst, char* src);
 void __thiscall ReportWin_draw_ops_color(Buffer* This, int UNUSED(a2), int a3, int a4, int a5);
 void __thiscall ReportWin_close_handler(SubInterface* This);

@@ -887,7 +887,7 @@ int __cdecl read_factions() {
         text_get();
         char* fn = text_item();
         char* sk = text_item();
-        while (*fn && *sk) {
+        while (faction_pool.size() < MaxPickFacNum && *fn && *sk) {
             faction_pool.push_back({fn, sk});
             text_get();
             fn = text_item();
@@ -897,6 +897,7 @@ int __cdecl read_factions() {
     conf.faction_file_count = faction_pool.size();
     debug("read_factions count: %d\n", conf.faction_file_count);
     if (!faction_pool.size()) {
+        text_close();
         return true;
     }
     for (int i = 1; i < MaxPlayerNum; i++) { // Skip MFactions[0] used for native units
@@ -910,12 +911,12 @@ int __cdecl read_factions() {
         read_faction(&MFactions[i], 0);
         load_faction_art(i);
     }
-    text_close(); // Make sure file handle is closed
+    text_close();
     return false;
 }
 
 size_t pick_random_faction(int faction_id) {
-    uint32_t used = 0;
+    uint64_t used = 0;
     int num = 0;
     for (int i = 1; i < MaxPlayerNum; i++) {
         if (faction_id != i) {
@@ -924,7 +925,7 @@ size_t pick_random_faction(int faction_id) {
             } else {
                 for (size_t n = 0; n < faction_pool.size(); n++) {
                     if (!strcmp(MFactions[i].filename, faction_pool[n].first.c_str())) {
-                        used |= (1 << n);
+                        used |= (uint64_t{1} << n);
                         break;
                     }
                 }
@@ -934,16 +935,16 @@ size_t pick_random_faction(int faction_id) {
     size_t pick;
     for (int i = 0; i < 1000; i++) {
         pick = random(faction_pool.size());
-        if (!(conf.skip_random_factions & (1 << pick)) && !(used & (1 << pick))) {
+        if (!(conf.skip_random_factions & (uint64_t{1} << pick)) && !(used & (uint64_t{1} << pick))) {
             bool valid = true;
             for (auto& p : faction_pair) {
-                bool a = used & (1 << p.first);
-                bool b = used & (1 << p.second);
                 if (max(p.first, p.second) >= faction_pool.size()
-                || (conf.skip_random_factions & (1 << p.first))
-                || (conf.skip_random_factions & (1 << p.second))) {
+                || (conf.skip_random_factions & (uint64_t{1} << p.first))
+                || (conf.skip_random_factions & (uint64_t{1} << p.second))) {
                     continue;
                 }
+                bool a = used & (uint64_t{1} << p.first);
+                bool b = used & (uint64_t{1} << p.second);
                 if (num == 0 && !a && !b && (pick == p.first || pick == p.second)) {
                     valid = false; break;
                 }

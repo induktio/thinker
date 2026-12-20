@@ -1011,19 +1011,8 @@ void __cdecl mod_base_change(int base_id, int item_id) {
     if (item_id >= 0 && item_id < MaxProtoNum) {
         plr->units_queue[item_id]++;
     }
-    int mineral_penalty = 0;
-    if (Rules->retool_penalty_prod_change && is_human(faction_id)) {
-        if (mod_base_making(base->production_id_last, base_id)
-        != mod_base_making(base->queue_items[0], base_id)) {
-            int accum = base->minerals_accumulated_2;
-            if (accum > Rules->retool_exemption) {
-                mineral_penalty = accum - (100 - Rules->retool_penalty_prod_change)
-                    * (accum - Rules->retool_exemption) / 100
-                    - Rules->retool_exemption;
-            }
-        }
-    }
-    base->minerals_accumulated = base->minerals_accumulated_2 - mineral_penalty;
+    base->minerals_accumulated = base->minerals_accumulated_2
+        - mod_base_lose_minerals(base_id, item_id);
     draw_radius(base->x, base->y, 2, 2);
     if (faction_id == player_id || *SkipTechScreenB) {
         return;
@@ -1074,7 +1063,9 @@ void __cdecl mod_base_change(int base_id, int item_id) {
                 } else {
                     wave_it(38);
                 }
-                popp(ScriptFile, "BEGINPROJECT", 0, "secproj_sm.pcx", 0);
+                if (!DEBUG || !conf.minimal_popups) {
+                    popp(ScriptFile, "BEGINPROJECT", 0, "secproj_sm.pcx", 0);
+                }
                 plr->secret_project_intel[bm_word] |= bm_val;
             }
             if (abs(item_id) == FAC_VOICE_OF_PLANET) {
@@ -1093,7 +1084,9 @@ void __cdecl mod_base_change(int base_id, int item_id) {
                 parse_says(1, Facility[abs(old_item)].name, -1, -1);
                 parse_says(2, get_noun(faction_id), -1, -1);
                 parse_says(3, Facility[abs(item_id)].name, -1, -1);
-                popp(ScriptFile, "CHANGEPROJECT", 0, "secproj_sm.pcx", 0);
+                if (!DEBUG || !conf.minimal_popups) {
+                    popp(ScriptFile, "CHANGEPROJECT", 0, "secproj_sm.pcx", 0);
+                }
                 plr->secret_project_intel[bm_word] |= bm_val;
                 bitmask((FacilityId)(abs(old_item) - SP_ID_First), &bm_word, &bm_val);
                 plr->secret_project_intel[bm_word] &= ~bm_val;
@@ -2780,7 +2773,6 @@ int __cdecl mod_base_growth() {
 void __cdecl mod_drone_riot() {
     BASE* base = *CurrentBase;
     Faction* f = &Factions[base->faction_id];
-    MFaction* m = &MFactions[base->faction_id];
     bool manage_workers = base->governor_flags & GOV_ACTIVE
         && base->governor_flags & GOV_MANAGE_CITIZENS;
     bool start_riots = !(base->state_flags & BSTATE_DRONE_RIOTS_ACTIVE);
@@ -2821,18 +2813,10 @@ void __cdecl mod_drone_riot() {
         int iter = 0;
         int facility_id;
         while (true) {
-            bool allow_remove = true;
             facility_id = game_rand() % 70;
-            for (int i = 0; i < m->faction_bonus_count; i++) {
-                if (m->faction_bonus_val1[i] == facility_id
-                && (m->faction_bonus_id[i] == RULE_FACILITY
-                || (m->faction_bonus_id[i] == RULE_FREEFAC
-                && has_tech(Facility[facility_id].preq_tech, base->faction_id)))) {
-                    allow_remove = false;
-                }
-            }
             if (facility_id > FAC_HEADQUARTERS && facility_id < FAC_SKY_HYDRO_LAB) {
-                if (allow_remove && has_fac_built((FacilityId)facility_id, *CurrentBaseID)) {
+                if (has_fac_built((FacilityId)facility_id, *CurrentBaseID)
+                && !has_free_facility((FacilityId)facility_id, base->faction_id)) {
                     set_fac((FacilityId)facility_id, *CurrentBaseID, false);
                     parse_says(1, Facility[facility_id].name, -1, -1);
                     if (!is_alien(base->faction_id)) {
@@ -4940,18 +4924,10 @@ Original game calculates Command Center maintenance based on the current highest
 reactor level which is unnecessary to implement here.
 */
 int __cdecl fac_maint(int facility_id, int faction_id) {
-    CFacility& facility = Facility[facility_id];
-    MFaction& m = MFactions[faction_id];
-
-    for (int i = 0; i < m.faction_bonus_count; i++) {
-        if (m.faction_bonus_val1[i] == facility_id
-        && (m.faction_bonus_id[i] == RULE_FACILITY
-        || (m.faction_bonus_id[i] == RULE_FREEFAC
-        && has_tech(facility.preq_tech, faction_id)))) {
-            return 0;
-        }
+    if (has_free_facility((FacilityId)facility_id, faction_id)) {
+        return 0;
     }
-    return facility.maint;
+    return Facility[facility_id].maint;
 }
 
 

@@ -276,7 +276,7 @@ struct Config {
     int minimal_popups = 0; // unlisted option
     int diplo_patience = 0; // internal variable
     uint32_t skip_random_events = 0; // internal variable
-    uint32_t skip_random_factions = 0; // internal variable
+    uint64_t skip_random_factions = 0; // internal variable
     uint64_t skip_gov_facility = 0; // internal variable
     int faction_file_count = 14; // internal variable
     int reduced_mode = 0; // internal variable
@@ -371,6 +371,7 @@ struct AIPlans {
 #include "mapgen.h"
 #include "mapwin.h"
 #include "monument.h"
+#include "pickwin.h"
 #include "probe.h"
 #include "path.h"
 #include "pathutil.h"

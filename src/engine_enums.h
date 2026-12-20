@@ -72,6 +72,7 @@ const int UniversalTranslatorTechs = 2;
 const int StrBufLen = 256;
 const int LineBufLen = 128;
 const int MaxEnemyRange = 50;
+const int MaxPickFacNum = 63;
 const int TextLabelNum = 1131;
 
 const int SP_Unbuilt = -1;
@@ -1202,6 +1203,7 @@ enum TextLabel {
     TL_Invaders = 615,
     TL_TechTypeLetter = 629,
     TL_Untitled = 676,
+    TL_Info = 687,
     TL_Male = 738,
     TL_Female = 739,
     TL_CapturedBase = 970,
@@ -1210,6 +1212,14 @@ enum TextLabel {
     TL_CustomSize = 1089,
     TL_Horizontal = 1090,
     TL_Vertical = 1091,
+    TL_OriginalFactions = 1115,
+    TL_NewFactions = 1116,
+    TL_MixFactions = 1117,
+    TL_ChangeName = 1118,
+    TL_Quote = 1119,
+    TL_PlayRandomFaction = 1120,
+    TL_PlaySelectedFaction = 1121,
+    TL_Random = 1122,
     // battle_compute related fields
     TL_Rocky = 91,
     TL_Forest = 291,

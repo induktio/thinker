@@ -176,6 +176,54 @@ void BaseWin_support_zoom(bool zoom_in) {
     GraphicWin_redraw(BaseWin);
 }
 
+void __thiscall BaseWin_on_status(SubInterface* This, int is_visible) {
+    BaseWindow* win = (BaseWindow*)((char*)This - sizeof(GraphicWin));
+    if (is_visible) {
+        WorldWin_hide_all(WorldWin);
+        CallFunc<12, FWin>(win);
+        for (int i = 0; i < 22; i++) {
+            if (i == 16 && MFactions[Bases[win->cur_base_id].faction_id].is_alien()) {
+                CallFunc<1, FWin_show>(&win->flatButton1, 4);
+                continue;
+            }
+            if (i == 21 && !(*GameState & STATE_SCENARIO_EDITOR)) {
+                continue;
+            }
+            CallFunc<1, FWin_show>(&win->flatButtons2[i], 4);
+        }
+        GraphicWin_update_3(MainInfc, 0);
+        win->hover_changed_flag = -1;
+        if ((*GamePreferences & PREF_AV_SOUND_EFFECTS) && !Wave_is_playing(WaveBaseWin)) {
+            Wave_play_2(WaveBaseWin);
+        }
+        ambience(205);
+        do_all_draws();
+        slide_show(win, 0);
+        Win_show(win, 3);
+        if (*GamePreferences & PREF_AV_SOUND_EFFECTS) {
+            Sound_fade(WaveBaseWin);
+        }
+        return;
+    }
+    // Fix: hide unit row scroll arrows when leaving BaseWin so they do not
+    // remain visible over the next screen such as Datalinks or Design Workshop.
+    for (int i = 8; i <= 10; i++) {
+        CallFunc<2, FWin>(&MainInfc->flatButton[i]);
+    }
+    for (int i = 0; i < 22; i++) {
+        if (i == 16) {
+            CallFunc<2, FWin>(&win->flatButton1);
+        }
+        CallFunc<2, FWin>(&win->flatButtons2[i]);
+    }
+    CallFunc<2, FWin>(&win->scroll2);
+    ambience(206);
+    Wave_play_2(WaveMenuDown);
+    slide_hide(win, 0);
+    Win_hide(win);
+    do_all_draws();
+}
+
 int __thiscall BaseWin_hurry_popup_start(
 Popup* This, const char* UNUSED(filename), const char* UNUSED(label), int a4, char* a5, int a6, GraphicWin* a7) {
     BASE* base = *CurrentBase;

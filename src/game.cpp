@@ -1639,7 +1639,7 @@ CONF_LOOP:
             for (int i = 1; i < 8; ++i) {
                 if (flag != 2 || is_alive(i)) {
                     if (!strcmp(MFactions[i].filename, "JENN282")) {
-                        snprintf(StrBuffer, StrBufLen, "RANDOM");
+                        snprintf(StrBuffer, StrBufLen, "%s", label_get(TL_Random));
                     } else {
                         snprintf(StrBuffer, StrBufLen, "%s|(%s)",
                             MFactions[i].formal_name_faction, MFactions[i].desc_name_faction);

@@ -2,6 +2,7 @@
 
 #include "main.h"
 
+void __thiscall PopMenu_ctor(PopMenu* This);
 void __thiscall Popup_init_icon(Popup* This, const char* filename, int* px, int* py);
 int __thiscall Popup_load_icon(Popup* This, Sprite* image, int a3, void* a4);
 int __cdecl X_pop(const char* label, fp_none fn);

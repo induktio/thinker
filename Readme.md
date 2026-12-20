@@ -52,10 +52,11 @@ Missing or blank dialog text after an update usually means that thinker.ini and 
 Many dialog messages are redirected from script.txt to modmenu.txt as specified by script_label lines in thinker.ini.
 These definitions are needed by the game and it should contain the same lines that are used by the current build.
 
-When starting the game with screen scaling set to something other than 100% some portion of the window may not be visible due to being
-clipped out of the screen. The game does not have proper support for screen scaling so as a workaround the scaling should be set to 100%.
-Sometimes opening/secret project video playback errors might be fixed by installing [DDrawCompat](https://github.com/narzoul/DDrawCompat)
-but otherwise it is not necessary.
+Starting the game with screen scaling set to something other than 100% can clip part of the window off the screen.
+Thinker attempts to set Windows DPI awareness for the game at startup. It is possible to restore the previous behavior by adding
+DPIAware=0 to Alpha Centauri.ini. In that case setting scaling to 100% is still the workaround since the original game does not
+have proper support for screen scaling. Sometimes opening/secret project video playback errors might be fixed by installing
+[DDrawCompat](https://github.com/narzoul/DDrawCompat) but otherwise it is not necessary.
 
 The current GOG Alpha Centauri Planetary Pack (13 November 2024) may not work on Windows XP by default. When starting the game
 there can be an error message "The application failed to start because dwmapi.dll was not found." To fix this simply remove ddraw.dll

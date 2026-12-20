@@ -375,7 +375,7 @@ Take note of the required faction definition .txt files and add them into the `#
     BRIAN, BRIAN
     SID, SID
 
-At most 10 custom factions can be listed in `#CUSTOMFACTIONS` because of limitations in the user interface. See below for some custom faction sets. The factions can be played in both game modes and they are also fairly balanced overall.
+At most 49 custom factions can be listed in `#CUSTOMFACTIONS` section. See below for additional custom faction sets.
 
 * [Sigma Faction Set](https://www.dropbox.com/sh/qsps5bhz8v020o9/AAAG16eQBuaX45fGFENKWq48a/factions/Sigma_Faction_Set_2014-06-19.zip?dl=0)
 * [Dystopian Faction Set](https://www.dropbox.com/sh/qsps5bhz8v020o9/AAA0kNw0tk5sESLZQ3eDMEeFa/factions/Tayta_Custom_Factions_v4.zip?dl=0)
@@ -417,7 +417,7 @@ Currently the features listed here may not be fully supported or may have issues
 
 1. Network multiplayer (TCP/IP) should be supported, however this is less stable than the singleplayer configuration, so some issues might occur. At minimum every client needs to use the same configuration files. In case of network problems, refer to other manuals on how to configure firewalls and open the necessary ports for multiplayer. Simultaneous turns option for network multiplayer is known to cause issues. If the game desyncs, it is possible to save it to a file and host it again.
 2. Most notable limits in the game engine are 8 factions with one for native life, 512 bases, 64 prototypes for each faction, and 2048 units unless increased by `modify_unit_limit` option. These limits were fixed in the game binary at compilation time and the faction limit may not be feasible to increase without substantial rewrites.
-3. Faction selection dialog in the game setup is limited to showing only the first 24 factions even if installed factions in alphax.txt exceed this number.
+3. Faction selection dialog in the original game setup screen is limited to showing the first 24 factions even if installed factions in alphax.txt exceed this number. Thinker raises this limit to 49 custom factions and 63 installed factions in total. Multiplayer setup screen in both versions is only able to use the first 5 custom factions.
 4. Most custom settings in "Special Scenario Rules" should be supported even when starting random maps. However these rules may cause inconsistent behavior when used from the main menu: `Force current difficulty level` and `Force player to play current faction`.
 5. DirectDraw mode is not supported while using thinker.exe launcher. In this case the game may fail to start properly unless `DirectDraw=0` config option is used.
 6. Upgrading any units to predefined prototypes in alphax.txt is not supported due to game engine limitations. It is only possible to upgrade units to prototypes defined for the specific faction.
@@ -472,7 +472,7 @@ If the line mentions a config variable name in parentheses, the patch can be opt
 38. Disable undocumented game startup code that spawned additional colony pods for factions if the difficulty level matched pre-defined rules. The same starting units can now be selected from the config file for all difficulty levels (skip_default_balance).
 39. Modify TRADETECH4/TRADETECH5 dialog paths to make the AI avoid selling important techs for maps owned by the player unless additional tech related checks are sufficient.
 40. Fix some issues where AI declared war based on calculations using incorrect variables. AI is also less likely to declare war at early stages when it has only few bases built.
-41. Fix visual issues where the game sometimes did not update the map properly when recentering it offscreen on native resolution mode.
+41. Fix visual issues where the game sometimes did not update the map properly leaving blank areas visible when recentering it offscreen or when scrolling near elevated terrain.
 42. Fix issues where the game would crash on resolutions not divisible by 8. If an unsupported resolution is used, the game will attempt to automatically switch to the closest supported size.
 43. Fix rendering bug that caused half of the bottom row map tiles to shift to the wrong side of screen when zoomed out.
 44. Fix datalinks window not showing the first character for Sea Formers units.
@@ -530,6 +530,11 @@ If the line mentions a config variable name in parentheses, the patch can be opt
 96. Fix attacking units being revealed to the defender only when the battle was displayed to the current player.
 97. Fix faction rankings update overwriting internal values while sorting them. This made multiple ranking leader checks used by AI diplomacy always pass causing it to change to a more hostile attitude.
 98. Fix AI probe teams repeating infiltrate datalinks action when it is not necessary. Modify them to attempt other actions such as procure research data when infiltration is not about to expire.
+99. Fix issues in pathfinding related code that might cause the game mechanics checks to behave inconsistently.
+100. Fix multiplayer setup screen causing network sync issues when more than five custom factions are installed.
+101. Enable Windows DPI awareness at startup so the game uses physical display resolution on high-DPI displays. This can be disabled by adding DPIAware=0 to Alpha Centauri.ini.
+102. Fix base window unit row scroll arrows on the bottom console staying visible when switching to another screen such as Datalinks or Design Workshop.
+103. Fix technology breakthrough window quote and description opening scrolled to the bottom instead of the first line.
 
 
 Scient's patch

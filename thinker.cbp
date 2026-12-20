@@ -139,6 +139,8 @@
 		<Unit filename="src/path.h" />
 		<Unit filename="src/pathutil.cpp" />
 		<Unit filename="src/pathutil.h" />
+		<Unit filename="src/pickwin.cpp" />
+		<Unit filename="src/pickwin.h" />
 		<Unit filename="src/plan.cpp" />
 		<Unit filename="src/plan.h" />
 		<Unit filename="src/probe.cpp" />
