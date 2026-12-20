@@ -1,6 +1,16 @@
 
 # Thinker mod release changelog
 
+## Version 5.6.2 (2026-12-20)
+* Increase maximum supported custom faction count from 10 to 49, for the total of 63 installed factions in alphax.txt.
+* Enable Windows DPI awareness at startup so the game uses physical display resolution on high-DPI displays. This can be disabled by adding DPIAware=0 to Alpha Centauri.ini.
+* Fix issues in pathfinding related code that might cause the game mechanics checks to behave inconsistently.
+* Fix multiplayer setup screen causing network sync issues when more than five custom factions are installed.
+* Fix rendering issues causing some areas near elevated terrain to be blanked out when scrolling the world map.
+* Fix base window unit row scroll arrows on the bottom console staying visible when switching to another screen such as Datalinks or Design Workshop.
+* Fix technology breakthrough window quote and description opening scrolled to the bottom instead of the first line.
+
+
 ## Version 5.6.1 (2026-12-02)
 * Fix RESEARCH special rule from faction files not adding the labs bonus to bases.
 * Fix Freshwater Sea landmark sometimes not appearing on random maps or the label being placed incorrectly when the landmark is located near map edges. The game can now place multiple copies of Freshwater Sea when the option is higher than one.
@@ -20,7 +30,7 @@
 * Governor tries to use more varied choices when selecting combat units and not focus on very few prototypes.
 * Governor may hurry facilities much more often when reserves exceed thousands of credits depending on the base count.
 * Change counter_espionage automatic renewal to not consider player governor status for alien opponent factions.
-* Change bases received through diplomacy threats to have an assimilation time of 20–50 turns as in normal base captures.
+* Change bases received through diplomacy threats to have an assimilation time of 20-50 turns as in normal base captures.
 * Modify TRADETECH4/TRADETECH5 dialog paths to make the AI avoid selling important techs for maps owned by the player unless additional tech related checks are sufficient.
 * Restore missing dialog for PROTOPACT when an AI suggests to transfer prototypes. This updated dialog option only transfers the mentioned prototype to the player faction.
 * Restore GIMMETECH2 dialog response when an AI asks for two techs in return for a pact. It used duplicated labels in script.txt and is now provided by modmenu.txt.
